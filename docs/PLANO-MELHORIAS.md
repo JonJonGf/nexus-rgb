@@ -4,7 +4,7 @@ Este é o índice atual. [Propostas e evidências anteriores](HISTORICO-PLANO-ME
 
 ## Entrega atual: oficial 1.0.1
 
-Usuário autorizou concluir pendências e publicar a 1.0.1. [Relatório com evidências e limites](validation/2026-11-07-stable-1.0.md).
+Usuário autorizou concluir pendências e publicar a versão oficial 1.0. A primeira distribuição estável é a **[v1.0.1 publicada](https://github.com/JonJonGf/nexus-rgb/releases/tag/v1.0.1)**, código `294b2e3`; tag de ensaio 1.0.0 preservada sem publicação. [Relatório com evidências, histórico e limites](validation/2026-11-07-stable-1.0.md).
 
 | Pendência da entrega | Estado |
 | --- | --- |
@@ -12,16 +12,16 @@ Usuário autorizou concluir pendências e publicar a 1.0.1. [Relatório com evid
 | Timeout de importação durante inicialização do worker | Bootstrap confiável separado da validação do efeito; processo lento válido e processo que nunca inicia exercitados pelo worker real. |
 | Recuperação parcial de OpenRGB travado | Canal autenticado existente e supervisor próprio, observação sustentada, cooldown e orçamento em duas camadas; IPC e processos reais em fixture aprovados. |
 | Ventilação no instalador oficial estável | Política 1+ com versão/tag/marcador/commit conferidos; opcional e experimental por hardware. |
-| Migração alpha.44 para 1.0.1 | Preservação byte a byte aprovada na VM; corrigida preparação posterior que pedia PNG com iluminação apagada. Ciclo final aguardando conclusão. |
-| Publicação 1.0.1 | Candidata passou 331 gerais/79 Edge, estabilidade, build, CI/CodeQL. Instalação nova passou; rodada final de VMs/gate em andamento. |
+| Migração alpha.44 para 1.0.1 | Aprovada: dados/curvas/energia preservados, backup novo conferido, ciclo padrão com 105 verificações e instalação personalizada com 100. Correções na fixture documentadas. |
+| Publicação 1.0.1 | Concluída: 331 gerais/79 Edge, estabilidade, build, CI, três CodeQL/zero alertas e duas VMs aprovados. Cinco assets oficiais baixados e hashes/proveniência conferidos; latest estável confirmada. |
 
 Certificado de assinatura, matriz física ampliada, novos protocolos e piloto Tailwind são trabalho posterior com dependências próprias. Os detalhes históricos abaixo ficam subordinados a este estado atual.
 
-## Pedido atual: ventilação conjunta
+## Entrega anterior: ventilação conjunta
 
 Implementado na main em `codex/cooling-linked-sensors`: curva opcional para os canais selecionados, até oito fontes seguindo a maior temperatura, configurações individuais preservadas e prévia recolhível de perfis sem comandos. Seleção de canal permanece explícita; nenhuma associação de RPM é adivinhada. Testes/limites/envio no [relatório](validation/2026-11-02-cooling-linked.md). **Alpha.44 publicada** após segurança e duas VMs, com cinco assets verificados. [Publicação e limites](validation/2026-11-02-alpha44.md). Usuário pediu instalação posterior e recebeu candidata de desenvolvimento; revisão posterior **c0dcfcd instalada**, com cartões reorganizados e temperatura por fonte. Ajustes preservados; vínculo não foi alterado pela atualização. [Correção visual](validation/2026-11-02-cooling-layout.md).
 
-## Próxima atualização: sobreposição no celular
+## Corrigido na 1.0.1: sobreposição no celular
 
 Adiado explicitamente pelo usuário durante a revisão dos cartões de ventilação. Na captura do Mapa do setup, a prévia cobre parte de Ajustar efeito/Trocar efeito e a área inferior encobre controles/conteúdo perto do painel Componente/Efeito. Reproduzir em navegador móvel/viewport estreito com efeito ativo, conferir altura/scroll/camadas e área segura da navegação inferior. Corrigir layout e cobrir interação por toque, sem reduzir o mapa nem esconder ações essenciais apenas para passar teste. Causa ainda não investigada; captura do usuário é evidência visual, não prova de um seletor CSS específico. Não foi incluído na alpha.44. Corrigido na candidata 1.0.1 conforme a tabela atual.
 
