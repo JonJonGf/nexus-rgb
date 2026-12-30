@@ -61,11 +61,15 @@ class Studio {
     }
     this.timer = setInterval(() => this.pump(), 8); this.timer.unref();
   }
+  savedConfig() {
+    if (this.recoveryConfig) return this.recoveryConfig;
+    if (this.store.data.studio) return this.store.data.studio;
+    const excluded = Object.entries(this.store.data.devices || {}).filter(([, d]) => d && ('color' in d || 'effect' in d || 'nativeMode' in d)).map(([id]) => id);
+    return { enabled: false, activeId: builtin[0].id, values: {}, layout: [], excluded };
+  }
   get config() {
     if (this.recoveryConfig) return this.recoveryConfig;
-    if (this.store.data.studio) return this.experiences?.config(this.store.data.studio) || this.store.data.studio;
-    const excluded = Object.entries(this.store.data.devices || {}).filter(([, d]) => d && ('color' in d || 'effect' in d || 'nativeMode' in d)).map(([id]) => id);
-    const base = { enabled: false, activeId: builtin[0].id, values: {}, layout: [], excluded };
+    const base = this.savedConfig();
     return this.experiences?.config(base) || base;
   }
   get fps() { return this.store.data.performance?.fps || 20; }
@@ -293,7 +297,7 @@ class Studio {
   }
   configure(body) {
     if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => !['layout', 'activeId', 'values', 'enabled', 'baseLayoutRevision'].includes(k))) throw Error('Configuração de mapa inválida.');
-    const previous = this.config, next = { ...previous, excluded: [...(previous.excluded || [])] };
+    const previous = this.savedConfig(), next = { ...previous, excluded: [...(previous.excluded || [])] };
     if (Object.hasOwn(body, 'layout')) {
       if (body.baseLayoutRevision !== undefined && (!Number.isInteger(body.baseLayoutRevision) || body.baseLayoutRevision !== this.layoutRevision)) {
         const err = Error('O mapa foi alterado em outro dispositivo. Revise a posição atual antes de desfazer ou salvar.');
@@ -318,6 +322,7 @@ class Studio {
       preserveJson(path.dirname(this.recoveryFile), name, original);
     }
     this.store.data.studio = next; this.store.save(); this.recoveryConfig = null;
+    this.experiences?.cancel(true, { emit: false });
     // Geometry only changes where the next frame is sampled. Keep the worker
     // and animation clock alive while editing; failed effects can be retried.
     if (previous.activeId !== next.activeId || JSON.stringify(previous.values) !== JSON.stringify(next.values) || (this.error && ['enabled', 'values', 'activeId'].some(key => Object.hasOwn(body, key)))) {
@@ -336,8 +341,9 @@ class Studio {
     if (action === 'retry') {
       this.quarantined = null; this.attempts = 0; this.attemptKey = '';
       this.saveRecovery();
-      this.store.data.studio = { ...this.config, excluded: [...(this.config.excluded || [])], enabled: true };
+      this.store.data.studio = { ...this.savedConfig(), excluded: [...(this.savedConfig().excluded || [])], enabled: true };
       this.store.save();
+      this.experiences?.cancel(true, { emit: false });
       this.reset();
       this.hardware.changed(); this.changed();
       return;
@@ -347,8 +353,9 @@ class Studio {
       if (!lw) throw Error('Nenhum efeito funcional validado anteriormente.');
       this.quarantined = null; this.attempts = 0; this.attemptKey = '';
       this.saveRecovery();
-      this.store.data.studio = { ...this.config, excluded: [...(this.config.excluded || [])], enabled: true, activeId: lw.activeId, values: structuredClone(lw.values) };
+      this.store.data.studio = { ...this.savedConfig(), excluded: [...(this.savedConfig().excluded || [])], enabled: true, activeId: lw.activeId, values: structuredClone(lw.values) };
       this.store.save();
+      this.experiences?.cancel(true, { emit: false });
       this.reset();
       this.hardware.changed(); this.changed();
       return;
@@ -356,6 +363,7 @@ class Studio {
     if (action === 'lights-off') {
       this.stopWorker();
       this.store.power(false);
+      this.experiences?.cancel(true, { emit: false });
       this.hardware.cancelIdentification?.();
       this.hardware.changed();
       if (this.hardware.connected && this.hardware.tick) await this.hardware.tick();
@@ -365,7 +373,7 @@ class Studio {
   remove(id) {
     const effect = this.effects.get(id); if (!effect || effect.builtin) throw Error('Este efeito não pode ser removido.');
     if (this.store.data.profiles.some(profile => profile.studio?.activeId === id)) throw Object.assign(Error('Este efeito está em uso por um perfil. Remova ou edite o perfil antes de excluir o efeito.'), { status: 409 });
-    if (this.config.activeId === id) this.configure({ activeId: builtin[0].id, enabled: false });
+    if (this.savedConfig().activeId === id) this.configure({ activeId: builtin[0].id, enabled: false });
     if (this.workingHistory.some(i => i.activeId === id)) {
       this.workingHistory = this.workingHistory.filter(i => i.activeId !== id);
       this.saveRecovery();

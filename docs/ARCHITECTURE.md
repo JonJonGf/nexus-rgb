@@ -4,7 +4,7 @@ Read [current context](CONTEXTO-DESENVOLVIMENTO.md) and [plan](PLANO-MELHORIAS.m
 
 | Task | Starting files | Behavioral tests |
 | --- | --- | --- |
-| HTTP wiring, sessions, LAN | `server/index.js`, `server/security.js`, `server/network.js`, `public/app.js` | HTTP/security/network and browser connection tests |
+| HTTP wiring, sessions, LAN | `server/index.js`, `server/routes/{system,experiences,studio,lighting}.js`, `server/security.js`, `server/network.js`, `public/app.js` | `tests/http-routes.test.js`, HTTP/security/network and browser connection tests |
 | LAN policy and network preferences | `server/access.js`, `server/network-settings.js` | `tests/access.test.js`, `tests/network-settings.test.js`, `tests/ui/access.spec.js` |
 | Reconnect saved identity | `server/device-reconnect.js`, `public/device-reconnect.js` | `tests/device-reconnect.test.js`, `tests/ui/device-reconnect.spec.js` |
 | Discovery, modes, RGB cadence | `server/hardware.js`, `server/openrgb-client.js`, `server/controllers/` | `tests/hardware.test.js`, `tests/traffic-control.test.js`, `tests/controllers-expansion.test.js` |
@@ -23,7 +23,8 @@ Locate exact tests using `rg --files tests`. Commands: [development guide](DESEN
 
 ## Ownership and invariants
 
-- `server/index.js` composes modules, authorizes HTTP and owns application startup/shutdown. Extracted routes must preserve authorization/rate-limit ordering.
+- `server/index.js` composes modules, enforces headers/origin/CSRF/rate-limit/session gates and owns application startup/shutdown. Domain route handlers live in `server/routes/{system,experiences,studio,lighting}.js`, receive a shared context (`pruneClients`, `admin`, `readBody`, `json`, `broadcast`, `snapshot`), return `true` when matched and preserve authorization/rate-limit ordering.
+- Active experiences are cancelled only **after** authorization, validation and mutation succeed (never in a pre-auth/pre-validation hook). Routes that emit `broadcast()` or `Studio.changed()` call `experiences.cancel(true, { emit: false })` to avoid duplicate pre-mutation SSE frames. Read-only routes such as `POST /api/devices/reconnect/review` do not cancel active experiences. `Studio.savedConfig()` returns persisted studio configuration without temporary experience overrides so `configure`, `recover` and `remove` never leak scene state into `store.data.studio`.
 - Store owns saved lighting intent; Hardware resolves capabilities/submits output; Studio owns spatial state and workers. Do not copy mutable state into competing managers.
 - SDK, native keyboard, WLED and cooling are separate transports. One owner per device; submission is not physical confirmation. Preserve 20 FPS SMBus RAM ceiling, bounded queues, generation checks, deduplication and explicit off.
 - Pure shared models have no timers, storage, DOM, network or hardware access. Host code validates and applies results.

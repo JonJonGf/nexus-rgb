@@ -130,7 +130,7 @@ class Experiences {
     this.hardware.transition?.(step.transitionMs); this.hardware.changed(); this.changed();
     this.timer=setTimeout(()=>{ if(this.active!==a)return; if(++a.index>=a.scene.steps.length){a.index=0;if(++a.cycle>=a.scene.repeat){this.cancel(false);this.changed();return;}} this.advance(); },step.durationMs); this.timer.unref?.();
   }
-  cancel(notify=true) { clearTimeout(this.timer); this.timer=null; const had=Boolean(this.active||this.contextOverride); this.active=null; this.override=null;if(this.replay?.ownerScene)this.replay=null;if(notify){this.blockedApplication=this.application;this.contextOverride=null;} if(had){this.hardware.changed(); if(notify)this.changed();} }
+  cancel(notify=true, {emit=notify}={}) { clearTimeout(this.timer); this.timer=null; const had=Boolean(this.active||this.contextOverride); this.active=null; this.override=null;if(this.replay?.ownerScene)this.replay=null;if(notify){this.blockedApplication=this.application;this.contextOverride=null;} if(had){this.hardware.changed(); if(emit)this.changed();} }
   settings(id, base) {
     const override=this.override||this.contextOverride;if(!override)return base;
     if((this.store.data.studio?.excluded||[]).includes(id))return base;

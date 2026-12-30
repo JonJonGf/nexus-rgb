@@ -33,7 +33,7 @@ Organizar responsabilidades, compartilhar regras e documentar interfaces para le
 | --- | --- | --- |
 | 1 | Contexto curto, plano atual e índice de módulos/testes | Entregue na alpha.43, histórico preservado e links conferidos. |
 | 2 | Configuração de ventilação separada da execução; curva compartilhada | Entregue na alpha.43; equivalência calculada, HTTP/Edge e ciclo de instalação validados. Retomada física após boot ainda requer observação. |
-| 3 | Separar política e configuração da composição HTTP | Alpha.43: acesso/reconexão/rede em módulos próprios; autenticação/CSRF/limites ficam centrais. Extração adicional de grupos de rotas continua incremental. |
+| 3 | Separar política e configuração da composição HTTP | Alpha.43: acesso/reconexão/rede em módulos próprios. Lote posterior em branch `work/http-routes-and-experience-cancel`: extrai `server/routes/{system,experiences,studio,lighting}.js` mantendo gates/limites/SSE centrais em `server/index.js`, remove cancelamento cego pré-validação de experiências e isola `Studio.savedConfig()`. Ainda não publicado em release. |
 | 4 | Separar transporte, topologia e agendamento RGB | Alpha.43 extrai interpretação de capacidades/modos e elimina notificações descartadas. Agendamento/topologia continuam preservados; não reescrever todos os transportes de uma vez. |
 | 5 | Separar editor, desenho e conexão de prévia do Studio | Alpha.43 extrai EventSource com geração e corrige reconexão obsoleta; editor/desenho continuam próximos do estado compartilhado para evitar duplicação. |
 | 6 | Consolidar estilos e contratos dos módulos | Inventariar repetições reais. CSS já tem variáveis/classes comuns; documentar invariantes, não cada linha. |
@@ -65,6 +65,7 @@ As duas primeiras entregas estão publicadas na alpha.43; foram mantidas nesta t
 
 ## Retirado das pendências ativas
 
+- **Leitura de bateria de periféricos na bandeja:** cancelada pelo usuário; não continuar, incorporar, publicar ou retomar automaticamente. Alterações locais relacionadas permanecem preservadas na cópia de trabalho separada (`codex/peripheral-battery`), fora da branch de evolução.
 - **RGB da RX 7600 e aviso de resposta da Alexa:** usuário pediu esquecer esses problemas em 30/10. Histórico preservado, sem investigação prometida; integrações atuais permanecem.
 - **Steck/Tuya:** suspensa pelo usuário por não oferecer a simplicidade desejada. WLED é independente. Não reabrir conta/chave local automaticamente.
 
