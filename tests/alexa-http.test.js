@@ -43,3 +43,39 @@ test('Hue entrega confirmações completas por HTTP e consultas seguintes preser
   assert.equal((await request('/api/nexus/lights/1')).body.state.bri, 0);
   assert.deepEqual(store.data, before); assert.deepEqual(new Store(directory).data, before); assert.equal(writes, 2);
 });
+
+test('Hue HTTP/1.1 reaproveita conexão keep-alive e envia cabeçalhos anti-cache', async t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-hue-keepalive-'));
+  const store = new Store(directory);
+  const alexa = new Alexa(store, { connected: true, changed() {} }, directory, () => {}, { port: 0, getInterfaces: () => [{ address: '192.168.20.5', netmask: '255.255.255.0' }] });
+  alexa.data.peers.push('192.168.20.8');
+  const server = http.createServer((incoming, res) => {
+    const req = { method: incoming.method, url: incoming.url, headers: incoming.headers, socket: { remoteAddress: '192.168.20.8', localAddress: '192.168.20.5' }, [Symbol.asyncIterator]: () => incoming[Symbol.asyncIterator]() };
+    alexa.request(req, res).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); });
+  });
+  server.keepAliveTimeout = 5000;
+  const agent = new http.Agent({ keepAlive: true, maxSockets: 1 });
+  t.after(async () => { agent.destroy(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); fs.rmSync(directory, { recursive: true, force: true }); });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  alexa.port = server.address().port;
+  const call = (route, method, body) => new Promise((resolve, reject) => {
+    let localPort;
+    const req = http.request({ hostname: '127.0.0.1', port: alexa.port, path: route, method, agent, headers: { host: '192.168.20.5:' + alexa.port, Connection: 'keep-alive', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) } }, res => {
+      const chunks = []; res.on('data', c => chunks.push(c)); res.on('error', reject); res.on('end', () => {
+        resolve({ status: res.statusCode, headers: res.headers, body: JSON.parse(Buffer.concat(chunks)), localPort });
+      });
+    });
+    req.on('socket', s => { if (s.localPort) localPort = s.localPort; else s.once('connect', () => { localPort = s.localPort; }); });
+    req.setTimeout(3000, () => req.destroy(Error('HTTP keep-alive timeout'))); req.on('error', reject);
+    if (body !== undefined) req.end(JSON.stringify(body)); else req.end();
+  });
+  const put = await call('/api/nexus/lights/1/state', 'PUT', { on: false });
+  assert.equal(put.status, 200);
+  assert.equal(put.headers.connection, 'keep-alive');
+  assert.match(put.headers['cache-control'], /no-store/);
+  assert.equal(put.headers.pragma, 'no-cache');
+  const get = await call('/api/nexus/lights/1', 'GET');
+  assert.equal(get.status, 200);
+  assert.equal(get.body.state.on, false);
+  assert.equal(get.localPort, put.localPort, 'PUT seguido de GET deve reutilizar o mesmo socket TCP.');
+});

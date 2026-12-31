@@ -2,7 +2,11 @@
 
 Este é o índice atual. [Propostas e evidências anteriores](HISTORICO-PLANO-MELHORIAS-2026-10-30.md) foram preservadas; rótulos antigos “pendente” não devem iniciar implementações repetidas. [Git/instalação](CONTEXTO-DESENVOLVIMENTO.md).
 
-## Entrega atual: oficial 1.0.1
+## Entrega atual: oficial 1.0.2 (preparação e validação)
+
+Reabertura solicitada pelo usuário para descontinuar definitivamente o experimento de bateria, incorporar a modularização das rotas HTTP (`dc3ad9a`), melhorar a compatibilidade Hue v1 da ponte Alexa, consolidar tokens/regras CSS, extrair `server/hardware-snapshot.js` e alinhar `docs/ROADMAP.md`. Consulte [notas da v1.0.2](releases/v1.0.2.md) e [guia da Alexa](ALEXA.md).
+
+## Entrega anterior: oficial 1.0.1
 
 Usuário autorizou concluir pendências e publicar a versão oficial 1.0. A primeira distribuição estável é a **[v1.0.1 publicada](https://github.com/JonJonGf/nexus-rgb/releases/tag/v1.0.1)**, código `294b2e3`; tag de ensaio 1.0.0 preservada sem publicação. [Relatório com evidências, histórico e limites](validation/2026-11-07-stable-1.0.md).
 
@@ -33,10 +37,10 @@ Organizar responsabilidades, compartilhar regras e documentar interfaces para le
 | --- | --- | --- |
 | 1 | Contexto curto, plano atual e índice de módulos/testes | Entregue na alpha.43, histórico preservado e links conferidos. |
 | 2 | Configuração de ventilação separada da execução; curva compartilhada | Entregue na alpha.43; equivalência calculada, HTTP/Edge e ciclo de instalação validados. Retomada física após boot ainda requer observação. |
-| 3 | Separar política e configuração da composição HTTP | Alpha.43: acesso/reconexão/rede em módulos próprios. Lote posterior em branch `work/http-routes-and-experience-cancel`: extrai `server/routes/{system,experiences,studio,lighting}.js` mantendo gates/limites/SSE centrais em `server/index.js`, remove cancelamento cego pré-validação de experiências e isola `Studio.savedConfig()`. Ainda não publicado em release. |
-| 4 | Separar transporte, topologia e agendamento RGB | Alpha.43 extrai interpretação de capacidades/modos e elimina notificações descartadas. Agendamento/topologia continuam preservados; não reescrever todos os transportes de uma vez. |
+| 3 | Separar política e configuração da composição HTTP | Alpha.43: acesso/reconexão/rede em módulos próprios. v1.0.2 (`dc3ad9a`): extrai `server/routes/{system,experiences,studio,lighting}.js` mantendo gates/limites/SSE centrais em `server/index.js`, remove cancelamento cego pré-validação de experiências e isola `Studio.savedConfig()`. |
+| 4 | Separar transporte, topologia e agendamento RGB | Alpha.43 extrai interpretação de capacidades/modos e elimina notificações descartadas. v1.0.2 extrai `server/hardware-snapshot.js` mantendo agendamento/topologia e o teto de 20 FPS da RAM intactos. |
 | 5 | Separar editor, desenho e conexão de prévia do Studio | Alpha.43 extrai EventSource com geração e corrige reconexão obsoleta; editor/desenho continuam próximos do estado compartilhado para evitar duplicação. |
-| 6 | Consolidar estilos e contratos dos módulos | Inventariar repetições reais. CSS já tem variáveis/classes comuns; documentar invariantes, não cada linha. |
+| 6 | Consolidar estilos e contratos dos módulos | v1.0.2 define tokens semânticos `--warn-*`/`--danger-*` em `:root`, remove regras duplicadas em `cooling.css`/`studio.css` e atualiza `docs/ROADMAP.md`. |
 | 7 | Tailwind | Avaliado, sem adoção automática. [Decisão](adr/0001-maintenance-and-styles.md): piloto real precisa justificar migração. |
 
 Cada lote deve ser revisável em commit próprio. Não reescrever tudo de uma vez nem criar módulos que apenas repassam chamadas. Usar [mapa de tarefas](ARCHITECTURE.md) e contratos existentes. A branch protege a main; código executado nela pode afetar hardware se apontado à instalação real. Usar fixtures independentes.
@@ -65,9 +69,8 @@ As duas primeiras entregas estão publicadas na alpha.43; foram mantidas nesta t
 
 ## Retirado das pendências ativas
 
-- **Leitura de bateria de periféricos na bandeja:** cancelada pelo usuário; não continuar, incorporar, publicar ou retomar automaticamente. Alterações locais relacionadas permanecem preservadas na cópia de trabalho separada (`codex/peripheral-battery`), fora da branch de evolução.
-- **RGB da RX 7600 e aviso de resposta da Alexa:** usuário pediu esquecer esses problemas em 30/10. Histórico preservado, sem investigação prometida; integrações atuais permanecem.
-- **Steck/Tuya:** suspensa pelo usuário por não oferecer a simplicidade desejada. WLED é independente. Não reabrir conta/chave local automaticamente.
+- **Leitura de bateria de periféricos na bandeja:** cancelada e descontinuada pelo usuário em 30/12/2026; não continuar, incorporar, publicar ou retomar. O experimento local foi arquivado somente na branch `codex/peripheral-battery` (commit local não publicado), fora da `main` e de qualquer release.
+- **RGB da RX 7600 e Steck/Tuya:** usuário pediu retirar das pendências ativas em 30/10. Histórico preservado, sem investigação prometida; integrações atuais permanecem. (A investigação da ponte Alexa/Hue foi reaberta a pedido em 30/12/2026 e incluída na v1.0.2; confirmação física no Echo permanece etapa de teste do usuário.)
 
 ## Validação e documentação
 

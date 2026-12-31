@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const { OpenRGBClient } = require('./openrgb-client');
 const { effects } = require('./store');
 const { ControllerRegistry } = require('./controllers');
+const { buildHardwareSnapshot } = require('./hardware-snapshot');
 function identity(device, duplicate = 0) {
   const physical = [device.vendor, device.name, device.serial, device.location, duplicate].join('|');
   return crypto.createHash('sha256').update(physical).digest('hex').slice(0, 24);
@@ -514,75 +515,7 @@ class Hardware extends EventEmitter {
     return targetPower ? 1 : 0;
   }
   snapshot() {
-    const excluded = new Set(this.studio ? (this.studio.config.excluded || []) : (this.store.data.studio?.excluded || Object.entries(this.store.data.devices || {}).filter(([, d]) => d && ('color' in d || 'effect' in d || 'nativeMode' in d)).map(([k]) => k)));
-    const transitionMs = this.store.data.performance?.powerTransitionMs || 0;
-    const studioActive = Boolean(this.studio?.config.enabled && !this.studio?.error);
-    const lastFailure = this.lastFailure ? {
-      code: this.lastFailure.code,
-      phase: this.lastFailure.phase,
-      timeoutMs: this.lastFailure.timeoutMs,
-      controllerIndex: this.lastFailure.controllerIndex,
-      generation: this.lastFailure.generation,
-      firstOccurredAt: this.lastFailure.firstOccurredAt,
-      lastOccurredAt: this.lastFailure.lastOccurredAt,
-      count: this.lastFailure.count
-    } : null;
-    const hasNative = this.hasNativeControllers();
-    const effectiveDevices = [...this.devices];
-    if (this.controllerRegistry) {
-      for (const d of this.controllerRegistry.getDevices()) {
-        if (!effectiveDevices.some(existing => existing.id === d.id)) {
-          effectiveDevices.push(d);
-        }
-      }
-    }
-    return {
-      connected: Boolean(this.connected || (hasNative && this.controllerRegistry.getDevices().some(d => this.controllerRegistry.isConnected(d.id))) || this.room?.devices().some(d=>d.status==='online')),
-      detecting: this.detecting,
-      error: this.error,
-      controllerCount: effectiveDevices.length+(this.room?.entries.length||0),
-      controllerHung: Boolean(this.controllerHung),
-      busTypes: Array.from(new Set(effectiveDevices.map(d => d.busType).filter(Boolean))),
-      nativeControllers: this.controllerRegistry ? this.controllerRegistry.getSummary() : [],
-      nativeError: this.controllerRegistry?.discoveryError || null,
-      lastFailure,
-      metrics: {
-        framesCalculated: this.metrics.framesCalculated,
-        framesSent: this.metrics.framesSent,
-        framesDeduplicated: this.metrics.framesDeduplicated,
-        framesDroppedTransport: this.metrics.framesDroppedTransport,
-        framesThrottledRam: this.metrics.framesThrottledRam || 0
-      },
-      devices: effectiveDevices.flatMap(({ raw, direct, fixed, off, sdkId, components: channels, ...device }) => (channels || [device]).map(channel => {
-        const { offset, ...component } = channel;
-        const settings = this.settings(component.id, !!channels);
-        const smoothPowerCapable = Boolean(direct && (settings.nativeMode === undefined || (studioActive && !excluded.has(component.id))));
-        const isSinglePiece = !channels || (channels.length === 1 && (channel.type === 5 || channel.type === 6));
-        return {
-          ...device,
-          ...component,
-          controllerId: device.id,
-          controllerName: device.name,
-          ...(device.type === 2 && !device.nativeController ? {delivery: (() => {
-            const queued = this.lastSentColors.get(device.id);
-            const mode = this.modes.has(device.id) ? JSON.parse(this.modes.get(device.id)) : null;
-            return {modeConfigured: Boolean(mode), modeId: mode?.id ?? null, modeBrightness: mode?.brightness ?? null,
-              frameQueued: Boolean(queued), frameBlack: queued ? queued.every(c => c.red === 0 && c.green === 0 && c.blue === 0) : null,
-              physicalConfirmation: 'not-measured'};
-          })()} : {}),
-          ...(channels && !isSinglePiece ? { modes: [], splitZone: true } : {}),
-          status: device.error ? 'error' : (device.nativeController ? this.controllerRegistry.isConnected(device.id) : this.connected) ? 'online' : 'offline',
-          stale: !(device.nativeController ? this.controllerRegistry.isConnected(device.id) : this.connected),
-          customized: Object.hasOwn(this.store.data.devices, component.id),
-          mapExcluded: excluded.has(component.id),
-          spatialCapable: Boolean(direct),
-          smoothPowerCapable,
-          rateLimited: isSmbusRam(device),
-          powerTransitionFallback: Boolean(transitionMs >= 200 && !smoothPowerCapable),
-          settings
-        };
-      })).concat(this.room?.devices()||[])
-    };
+    return buildHardwareSnapshot(this, isSmbusRam);
   }
   settings(id, splitZone = false) {
     const settings = { ...this.store.data.master, ...(this.store.data.devices[id] || {}) };

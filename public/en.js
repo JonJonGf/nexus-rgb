@@ -1145,5 +1145,22 @@ window.NexusEnglish = Object.freeze({
   "As cores seguem a posição dos componentes no mapa.": "Colors follow the positions of the components on the map.",
   "Salvar mantém as luzes atuais. Use Ativar no mapa para aplicar. As posições são compartilhadas entre os perfis.": "Saving keeps the current lights unchanged. Use Activate on map to apply. Positions are shared across profiles.",
   "As alterações ficam neste perfil. O efeito original da biblioteca é preservado.": "Changes stay in this profile. The original library effect is preserved.",
-  "Escolha explicitamente Sequência de cores para substituir o efeito do mapa.": "Explicitly select Color sequence to replace the map effect."
+  "Escolha explicitamente Sequência de cores para substituir o efeito do mapa.": "Explicitly select Color sequence to replace the map effect.",
+  "Últimas consultas do Echo": "Recent Echo requests",
+  "Nenhuma consulta HTTP registrada nesta sessão.": "No HTTP requests recorded in this session.",
+  "Se a Alexa apagar a luz e ainda anunciar falha após alguns segundos, remova cadastros antigos duplicados de Iluminação Nexus e desative a skill Philips Hue na nuvem no app Alexa.": "If Alexa switches the light and still announces a failure a few seconds later, remove old duplicate Iluminação Nexus entries and disable the cloud Philips Hue skill in the Alexa app.",
+  "alcançável": "reachable",
+  "sem controlador": "controller offline",
+  "Descrição da ponte": "Bridge description",
+  "Estado da luz": "Light state",
+  "Luz individual": "Single light",
+  "Lista de luzes": "Light list",
+  "Novas luzes": "New lights",
+  "Cadastro Hue": "Hue pairing",
+  "Grupos Hue": "Hue groups",
+  "Capacidades Hue": "Hue capabilities",
+  "Seções Hue": "Hue sections",
+  "Estado completo Hue": "Full Hue state",
+  "Configuração da ponte": "Bridge configuration",
+  "Rota Hue desconhecida": "Unknown Hue route"
 });

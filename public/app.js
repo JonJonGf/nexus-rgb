@@ -490,6 +490,17 @@
       $('alexa-search-diagnostic').textContent = diagnostic.lastSearch ? T`Busca pela ponte recebida de ${diagnostic.lastSearch.ip} às ${time(diagnostic.lastSearch)}.` : T('Aguardando uma busca pela ponte na rede local.');
       $('alexa-http-diagnostic').textContent = diagnostic.lastHttp ? `${diagnostic.lastHttp.resource}: ${diagnostic.lastHttp.ip} · ${diagnostic.lastHttp.status === 403 ? T('aguardando autorização no painel') : diagnostic.lastHttp.status < 400 ? T('recebida') : T('recusada')} · ${time(diagnostic.lastHttp)}.` : T('O Echo ainda não consultou as luzes desta ponte.');
       $('alexa-command-diagnostic').textContent = diagnostic.lastCommand ? T`Último comando recebido: ${diagnostic.lastCommand.name} · luzes ${diagnostic.lastCommand.power ? T('ligadas') : T('apagadas')} · ${time(diagnostic.lastCommand)}.` : T('Nenhum comando de iluminação recebido nesta sessão.');
+      const recentList = $('alexa-recent-list');
+      if (recentList) {
+        recentList.replaceChildren();
+        const recent = Array.isArray(diagnostic.recent) ? diagnostic.recent.slice(-8).reverse() : [];
+        if (!recent.length) recentList.append(el('li', '', T('Nenhuma consulta HTTP registrada nesta sessão.')));
+        for (const item of recent) {
+          const reachableText = typeof item.reachable === 'boolean' ? ` · ${item.reachable ? T('alcançável') : T('sem controlador')}` : '';
+          const msText = typeof item.responseMs === 'number' ? ` · ${item.responseMs} ms` : '';
+          recentList.append(el('li', '', `${item.method || 'GET'} · ${T(item.resource || '')} · HTTP ${item.status}${reachableText}${msText} · ${time(item)}`));
+        }
+      }
       $('discover-alexa').disabled = !networkInfo.alexa.enabled;
       const candidates = $('alexa-candidates'); candidates.replaceChildren();
       for (const ip of networkInfo.alexa.candidates.filter(ip => !networkInfo.alexa.peers.includes(ip))) candidates.append(peerRow(ip, T('Confira se este IP pertence ao seu Echo.'), T('Autorizar Echo'), async () => { await action('/api/alexa/approve', { ip }); loadNetwork(); }));

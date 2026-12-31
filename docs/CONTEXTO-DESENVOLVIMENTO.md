@@ -2,7 +2,30 @@
 
 Leia este resumo, o [plano](PLANO-MELHORIAS.md) e o [índice do código](ARCHITECTURE.md). [AGENTS.md](../AGENTS.md) continua obrigatório. Históricos preservam as evidências anteriores.
 
-## Lote atual: extração de rotas HTTP e correção do cancelamento de experiências
+## Lote atual: preparação da versão oficial v1.0.2
+
+- **Decisões do usuário (30/12/2026):**
+  - Experimento de leitura de bateria de periféricos **descontinuado definitivamente**: arquivado localmente apenas na branch `codex/peripheral-battery` (commit local `4707069`, não enviado ao remoto e não mesclado), fora da `main` e da `v1.0.2`.
+  - Worktree temporária `E:\Nexus RGB-work` removida após fast-forward da `main` local para `origin/main` (`9179e68`) e `work/http-routes-and-experience-cancel` (`dc3ad9a`).
+  - Autorizado implementar as melhorias reais identificadas (Alexa Hue v1 + diagnóstico recente, consolidação CSS, extração pura de snapshot de hardware, alinhamento de `docs/ROADMAP.md`), validar tudo, publicar a `v1.0.2` no GitHub e baixar o instalador oficial neste PC para teste físico (sem executar o instalador/UAC nem reiniciar serviços automaticamente).
+- **O que mudou nesta etapa:**
+  - `server/alexa.js`: `isReachable()` multi-transporte (`OpenRGB` + USB-HID nativo + `WLED`), descritor Hue v1 `LWB010` (`Hue white lamp`) preservando UUID/`bridgeId`/`uniqueid`/`state`, HTTP/1.1 `keep-alive` com cabeçalhos anti-cache e `Content-Length` explícito em `description.xml`, seções Hue v1 (`/lights/new`, `/groups/0`, `/capabilities`, `/schedules`, `/sensors`, `/rules`, `/resourcelinks`) e rótulos fixos de diagnóstico (`Rota Hue desconhecida` para `404` sem expor URL ou usuário Hue).
+  - `public/index.html`, `public/app.js`, `public/en.js`, `public/style.css`: seção recolhível **Últimas consultas do Echo** em **Conexões** (últimas 8 consultas com método, rota fixa, status HTTP, alcance e tempo em ms) e orientação sobre cadastros duplicados/skill Philips Hue na nuvem, em PT/EN.
+  - `public/style.css`, `public/studio.css`, `public/cooling.css`: tokens semânticos `--warn-*`/`--danger-*` em `:root` e remoção de regras duplicadas (`.cooling-graph`, `.cooling-channel`, `.map-handle-size`).
+  - `server/hardware-snapshot.js` e `server/hardware.js`: extração pura de `buildHardwareSnapshot(hw, isSmbusRam)` sem alterar propriedades, tipos ou o teto de 20 FPS da RAM SMBus.
+  - `docs/ROADMAP.md`, `docs/ALEXA.md`, `docs/en/ALEXA.md`: alinhados à linha estável `v1.0.x` e às melhorias Hue v1 da `v1.0.2`.
+  - Versão atualizada de `1.0.1` para `1.0.2` em `package.json`, `package-lock.json`, `native/AppInfo.cs`, `native/NexusDiagnostic.cs`, `installer/NexusRGB.iss`, `installer/backup-before-upgrade.ps1`, `README.md`, `README-en.md`, `README-pt.md`, `docs/en/README.md`, `docs/ASSINATURA.md`, `docs/COMERCIAL.md`, `docs/DESENVOLVIMENTO.md`, `docs/VENTILACAO.md`, `docs/en/COOLING.md` e novas notas em `docs/releases/v1.0.2.md`.
+  - Testes adicionados/atualizados: `tests/alexa.test.js`, `tests/alexa-http.test.js` (HTTP/1.1 keep-alive) e `tests/ui/alexa-diagnostics.spec.js`.
+- **Testes locais executados (antes da tag):**
+  - `node scripts/check-release.cjs v1.0.2`: aprovado (`prerelease: false`).
+  - `npm.cmd audit --audit-level=moderate`: 0 vulnerabilidades.
+  - `npm.cmd test`: **336/336** testes aprovados (0 falhas, 0 pulados, 84,6 s).
+  - `npm.cmd run test:ui`: **80/80** testes Playwright Edge aprovados (2,2 min), incluindo `tests/ui/alexa-diagnostics.spec.js`.
+  - `npm.cmd run test:supervisor`: aprovado em fixture isolada.
+- **Estado do Git:** preparação na branch `main` (incluindo `dc3ad9a` de rotas HTTP); tag `v1.0.2` e publicação remota aguardando CI/CodeQL verdes na `main`.
+- **Limites:** testes simulados não comprovam que um Echo físico deixará de anunciar falha; o teste físico no Echo real continua sendo etapa posterior após o usuário instalar a `v1.0.2` baixada neste PC.
+
+## Lote anterior: extração de rotas HTTP e correção do cancelamento de experiências (`dc3ad9a`)
 
 - **Decisões do usuário:** a leitura de bateria de periféricos foi **cancelada** e não deve ser continuada, incorporada, publicada ou usada. A cópia original (`E:\Nexus RGB`, branch `codex/peripheral-battery`, base `9179e68`) permanece intacta e suja com esses arquivos preservados. Todo este trabalho foi feito em worktree limpa isolada baseada em `origin/main` (`9179e68`), branch `work/http-routes-and-experience-cancel`, sem release, tag ou instalação.
 - **O que mudou e por quê (item 3 do plano + defeitos confirmados):**
@@ -46,6 +69,6 @@ Não houve instalação, UAC, reinício de serviço ou comando físico nesta rod
 
 ## Backlog e invariantes
 
-Assinatura comercial, matriz física ampliada e boot real das curvas continuam limites explícitos. Protocolos adicionais e piloto Tailwind permanecem evolução incremental, sem promessa de suporte universal. Leitura de bateria de periféricos (cancelada; mantida intacta apenas na cópia separada `codex/peripheral-battery`), RX 7600, aviso de voz Alexa e Steck/Tuya permanecem fora do escopo ativo; não reabrir automaticamente.
+Assinatura comercial, matriz física ampliada e boot real das curvas continuam limites explícitos. Protocolos adicionais e piloto Tailwind permanecem evolução incremental, sem promessa de suporte universal. Leitura de bateria de periféricos (descontinuada; arquivada localmente apenas em `codex/peripheral-battery`, `4707069`), RX 7600 e Steck/Tuya permanecem fora do escopo ativo; não reabrir automaticamente. A compatibilidade física da ponte Alexa v1.0.2 aguarda ensaio no Echo real do usuário.
 
 Preservar RAM SMBus a 20 FPS, filas/gerações, energia, perfis/biblioteca, exclusões e mapa. Recuperação controla somente processos próprios. Dados privados em `data/` ignorada; checkpoints/backups/tags imutáveis. Consulte [plano](PLANO-MELHORIAS.md), [arquitetura](ARCHITECTURE.md), [histórico até 07/11](HISTORICO-DESENVOLVIMENTO-2026-11-07.md) e [histórico anterior](HISTORICO-DESENVOLVIMENTO-2026-10-30.md) conforme a tarefa.

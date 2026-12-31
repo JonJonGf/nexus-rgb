@@ -3,6 +3,8 @@
   color-scheme: dark; --bg: color-mix(in srgb, var(--accent) 3%, #080a0d); --surface: color-mix(in srgb, var(--accent) 4%, #111419); --border: color-mix(in srgb, var(--accent) 12%, #272b31);
   --text: #e9ebee; --muted: #858b96; --color: #00f0ff; --accent: #00f0ff;
   --accent-ink: #081016; --glow: color-mix(in srgb, var(--accent) 14%, transparent);
+  --warn-fg: #cfb58f; --warn-border: #8c673950; --warn-bg: #241e1670;
+  --danger-fg: #f28f79; --danger-border: #d6685360; --danger-bg: #22141695;
   --mono: Consolas, 'Cascadia Mono', monospace; --sans: 'Bahnschrift', 'Segoe UI', sans-serif;
   font-family: var(--sans); font-size: 14px;
 }
@@ -138,7 +140,11 @@ input[type=range] { width: 100%; height: 4px; min-width: 0; margin: 0; accent-co
 .quick-preset:hover { border-color: var(--accent); }
 footer { display: flex; justify-content: space-between; align-items: center; color: #596373; font: 8px var(--mono); letter-spacing: .5px; padding-top: 16px; flex-shrink: 0; gap: 12px; }
 footer b { font-weight: 400; color: var(--accent); padding: 0 4px; }
-.notice { border: 1px solid #8c673950; background: #241e1670; border-radius: 5px; color: #cfb58f; line-height: 1.5; font-size: 11px; padding: 10px 13px; margin: 0 0 15px; flex-shrink: 0; }
+.notice { border: 1px solid var(--warn-border); background: var(--warn-bg); border-radius: 5px; color: var(--warn-fg); line-height: 1.5; font-size: 11px; padding: 10px 13px; margin: 0 0 15px; flex-shrink: 0; }
+.alexa-recent { margin: 8px 0; }
+.alexa-recent summary { cursor: pointer; font-size: 11px; color: var(--accent); }
+.alexa-recent ul { margin: 6px 0 0; padding-left: 18px; }
+.alexa-recent li { margin: 3px 0; }
 .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); border: 1px solid color-mix(in srgb, var(--accent) 40%, #353c49); background: #161b24; padding: 13px 20px; border-radius: 6px; max-width: 90vw; box-shadow: 0 12px 40px #0009; z-index: 30; font-size: 12px; }
 /* Components and collection pages share the same reactive light identity. */
 .intro { margin-bottom: 24px; }

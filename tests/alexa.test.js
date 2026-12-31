@@ -43,7 +43,10 @@ test('ponte Hue exige aprovação, aceita comandos autorizados e exclui o própr
   assert.deepEqual(root.config, config);
   assert.equal(root.lights[1].name, 'Iluminação Nexus');
   assert.equal(root.lights[1].type, 'Dimmable light');
-  assert.equal(root.lights[1].modelid, 'HASS123');
+  assert.equal(root.lights[1].modelid, 'LWB010');
+  assert.equal(root.lights[1].productname, 'Hue white lamp');
+  assert.equal(root.lights[1].capabilities.certified, true);
+  assert.equal(root.lights[1].config.archetype, 'classicbulb');
   assert.deepEqual(Object.keys(root.lights[1].state).sort(), ['alert', 'bri', 'mode', 'on', 'reachable']);
   assert.equal(root.lights[1].state.bri, 254);
   assert.ok(Object.values(root.lights).every(light => !/\bPC\b|computador/i.test(light.name)));
@@ -88,6 +91,37 @@ test('ponte Hue exige aprovação, aceita comandos autorizados e exclui o própr
   assert.deepEqual(store.data, before); assert.deepEqual(new Store(directory).data, before);
   assert.equal(writes, 2); assert.equal(broadcasts, 2);
   assert.ok(!JSON.stringify(alexa.snapshot().diagnostics).includes('/api/nexus'));
+  // Hue v1 auxiliary sections and discovery metadata return valid JSON without 404.
+  const newLights = JSON.parse((await request('192.168.20.8', '/api/nexus/lights/new')).body);
+  assert.deepEqual(newLights, { lastscan: 'none' });
+  assert.equal((await request('192.168.20.8', '/api/nexus/lights/new/state', 'PUT', { on: true })).status, 404);
+  for (const sec of ['schedules', 'sensors', 'rules', 'resourcelinks']) {
+    const res = await request('192.168.20.8', '/api/nexus/' + sec);
+    assert.equal(res.status, 200, sec);
+    assert.deepEqual(JSON.parse(res.body), {});
+  }
+  const caps = JSON.parse((await request('192.168.20.8', '/api/nexus/capabilities')).body);
+  assert.equal(caps.lights.available, 60);
+  const group0 = JSON.parse((await request('192.168.20.8', '/api/nexus/groups/0')).body);
+  assert.equal(group0.name, 'Lightset 0');
+  assert.deepEqual(group0.lights, ['1']);
+  assert.equal(group0.state.all_on, true);
+  // Unknown routes stay 404 with a fixed safe diagnostic label.
+  const unknownRes = await request('192.168.20.8', '/api/nexus/secret-path-do-not-log');
+  assert.equal(unknownRes.status, 404);
+  assert.equal(alexa.snapshot().diagnostics.lastHttp.resource, 'Rota Hue desconhecida');
+  assert.ok(!JSON.stringify(alexa.snapshot().diagnostics).includes('secret-path-do-not-log'));
+  // description.xml reports exact UTF-8 byte Content-Length.
+  const desc = await request('192.168.20.8', '/description.xml');
+  assert.equal(desc.status, 200);
+  assert.equal(desc.headers['Content-Length'], Buffer.byteLength(desc.body));
+  // Multi-transport reachability recognizes native USB-HID / WLED even when OpenRGB is offline.
+  const multiAlexa = new Alexa(store, { connected: false, snapshot: () => ({ connected: true }) }, directory, () => {}, { getInterfaces: () => [{ address: '192.168.20.5', netmask: '255.255.255.0' }] });
+  assert.equal(multiAlexa.isReachable(), true);
+  assert.equal(multiAlexa.lights()['1'].state.reachable, true);
+  const offlineAlexa = new Alexa(store, { connected: false, snapshot: () => ({ connected: false }) }, directory, () => {}, { getInterfaces: () => [{ address: '192.168.20.5', netmask: '255.255.255.0' }] });
+  assert.equal(offlineAlexa.isReachable(), false);
+  assert.equal(offlineAlexa.lights()['1'].state.reachable, false);
 });
 
 test('respostas Hue mantêm brilho virtual coerente sem tocar os ajustes ou reativar luzes', async t => {

@@ -20,6 +20,18 @@ Campos de cor, efeito e transição enviados junto com `on`/`bri` não modificam
 
 As rotas aceitam barra final, inclusive `POST /api/`, mantendo as verificações de sub-rede, Host, origem e aprovação do Echo. Identidades da ponte e da luz não mudam com este ajuste; não é necessário apagar o cadastro como primeiro passo.
 
+## Compatibilidade Hue v1 (a partir da v1.0.2)
+
+Além do brilho virtual da alpha.20 (separado do brilho RGB real e exigindo `on` explícito para alterar energia), a ponte passou a incluir:
+
+- **Descritor `LWB010` (`Hue white lamp`)**: substitui `HASS123` preservando UUID da ponte, `bridgeId`, `uniqueid` da luz e chaves de `state`, sem exigir recadastro inicial.
+- **Alcance multi-transporte (`reachable`)**: considera o estado consolidado de conexão (`OpenRGB`, teclados USB-HID nativos e `WLED`), em vez de depender exclusivamente do socket TCP do OpenRGB.
+- **HTTP/1.1 keep-alive e cabeçalhos anti-cache**: mantém o socket aberto quando o cliente não pede `Connection: close`, envia `Cache-Control: no-store, no-cache...` e `Content-Length` explícito inclusive em `description.xml`.
+- **Seções Hue v1 adicionais**: responde `200` válido para `/lights/new`, `/groups/0`, `/capabilities`, `/schedules`, `/sensors`, `/rules` e `/resourcelinks`. Rotas não reconhecidas seguem com `404` e rótulo fixo **Rota Hue desconhecida** (sem expor URL ou nome de usuário nos diagnósticos).
+- **Diagnóstico recente em Conexões**: a seção recolhível **Últimas consultas do Echo** mostra método, rota fixa, status HTTP, alcance e tempo de resposta das últimas 8 consultas da sessão.
+
+> **Importante:** testes automatizados validam o protocolo HTTP e a coerência das respostas, mas não reproduzem o firmware de um Echo físico. Se o Echo apagar a luz e anunciar falha após alguns segundos, remova eventuais cadastros antigos duplicados de *Iluminação Nexus* e desative a skill Philips Hue na nuvem no app Alexa antes de testar novamente.
+
 ## Teste com um Echo físico
 
 1. Anote brilho, cor/efeito e estado de componentes individuais no Nexus.

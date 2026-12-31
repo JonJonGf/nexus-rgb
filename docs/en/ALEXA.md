@@ -19,6 +19,16 @@ The light's power changes; RGB colors, saved brightness, effects and individual 
 
 The bridge advertises virtual brightness for Hue compatibility. That value does not represent or change physical RGB brightness. A brightness-only request preserves power; use explicit on/off commands. Protocol response tests cannot prove what a specific Echo will announce aloud.
 
+## Hue v1 compatibility (v1.0.2)
+
+In addition to virtual brightness (separate from physical RGB brightness; only explicit `on` changes power), the local bridge now provides:
+
+- **Standard `LWB010` (`Hue white lamp`) descriptor**, replacing `HASS123` while preserving bridge UUID, `bridgeId`, light `uniqueid`, and `state` keys.
+- **Multi-transport reachability (`reachable`)** reflecting consolidated hardware connectivity (`OpenRGB`, native USB-HID keyboards, and `WLED`) rather than the OpenRGB socket alone.
+- **HTTP/1.1 keep-alive and anti-cache headers** (`Cache-Control: no-store, no-cache...`, `Pragma: no-cache`, and explicit `Content-Length` on `description.xml` and JSON responses).
+- **Additional Hue v1 endpoints** (`/lights/new`, `/groups/0`, `/capabilities`, `/schedules`, `/sensors`, `/rules`, `/resourcelinks`), keeping unrecognized paths as `404` with the fixed label **Unknown Hue route**.
+- **Recent Echo requests list** under **Connections → Recent Echo requests** showing method, fixed route label, HTTP status, reachability, and response time for the last 8 session requests.
+
 ## When discovery or commands fail
 
 - Check the Echo model/firmware and local network isolation. Not all Echo combinations support the same Hue emulation behavior.

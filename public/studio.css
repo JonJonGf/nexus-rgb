@@ -33,7 +33,6 @@
 .studio-item .map-handle-rotate { left:50%; bottom:calc(100% + 25px); transform:translateX(-50%); border-radius:50%; cursor:grab; }
 .studio-item .map-handle-rotate::after { content:''; position:absolute; height:15px; width:1px; background:var(--accent); left:4px; top:10px; }
 .studio-item .map-handle[aria-hidden] { pointer-events:auto; width:13px; height:13px; max-width:none; overflow:visible; }
-.studio-item .map-handle-size { bottom:-6px; }
 .studio-device-chips button.selected { border-color:var(--accent); color:var(--accent); background:var(--glow); }
 .studio-playing { display: grid; grid-template-columns: 9px minmax(0,1fr); align-items: center; gap: 8px 12px; min-width: 0; }
 .playing-dot,.studio-save-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--glow); }
@@ -112,11 +111,11 @@
 .studio-item.excluded { border-style: dashed; border-color: #cfb58fd0; }
 .studio-item.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--glow),0 0 28px var(--glow); background: #05090e40; }
 .studio-device-chips button.excluded { border-style: dashed; border-color: #cfb58f90; color: #cfb58f; }
-.studio-piece-excluded { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; padding: 10px 12px; border: 1px solid #8c673950; background: #241e1670; border-radius: 5px; }
-.studio-piece-excluded p { margin: 0; color: #cfb58f; line-height: 1.45; }
-.studio-recovery { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; padding: 12px 16px; border-color: #d6685360; background: #22141695; }
+.studio-piece-excluded { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; padding: 10px 12px; border: 1px solid var(--warn-border); background: var(--warn-bg); border-radius: 5px; }
+.studio-piece-excluded p { margin: 0; color: var(--warn-fg); line-height: 1.45; }
+.studio-recovery { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; padding: 12px 16px; border-color: var(--danger-border); background: var(--danger-bg); }
 .studio-recovery-info { min-width: 0; flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px; }
-.studio-recovery-info .eyebrow { color: #f28f79; }
+.studio-recovery-info .eyebrow { color: var(--danger-fg); }
 .studio-recovery-info strong { font-size: 13px; overflow-wrap: anywhere; }
 .studio-recovery-info p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
 #studio-recovery-actions { margin: 0; flex-wrap: wrap; }

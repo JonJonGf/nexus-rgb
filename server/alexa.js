@@ -48,11 +48,36 @@ class Alexa {
   ownAddress(ip) { return this.getInterfaces().some(adapter => adapter.address === ip); }
   approve(ip) { if (this.ownAddress(ip) || !this.candidates.has(ip) || !net.sameSubnet(ip, this.getInterfaces())) throw new Error('Dispositivo não encontrado na descoberta.'); if (!this.data.peers.includes(ip)) { this.data.peers.push(ip); this.save(); } }
   snapshot() { return { enabled: this.store.data.alexaEnabled, status: this.status, lightName: LIGHT_NAME, discoveryUntil: this.discoveryUntil, candidates: [...this.candidates.keys()].filter(ip => !this.ownAddress(ip)), peers: [...this.data.peers], diagnostics: structuredClone(this.diagnostics) }; }
+  isReachable() {
+    return Boolean(this.hardware.connected || this.hardware.snapshot?.().connected);
+  }
   lights() {
     const state = this.store.data.master;
-    // Retain the dimmable descriptor used for discovery, but keep its virtual
-    // brightness coherent between PUT and GET without changing RGB settings.
-    const lights = { '1': { type: 'Dimmable light', modelid: 'HASS123', manufacturername: 'Philips', swversion: '1.0', name: LIGHT_NAME, uniqueid: lightIdentity(this.data.uuid, 1), state: { on: state.power, bri: this.hueBrightness, mode: 'homeautomation', alert: 'none', reachable: this.hardware.connected } } };
+    const reachable = this.isReachable();
+    // Use the Philips Hue v1 LWB010 descriptor while keeping virtual brightness
+    // separate from RGB settings. Existing bridge/light IDs remain unchanged.
+    const lights = {
+      '1': {
+        type: 'Dimmable light',
+        modelid: 'LWB010',
+        manufacturername: 'Philips',
+        productname: 'Hue white lamp',
+        swversion: '1.46.13_r26312',
+        name: LIGHT_NAME,
+        uniqueid: lightIdentity(this.data.uuid, 1),
+        capabilities: {
+          certified: true,
+          control: { mindimlevel: 5000, maxlumen: 806 },
+          streaming: { renderer: false, proxy: false }
+        },
+        config: {
+          archetype: 'classicbulb',
+          function: 'functional',
+          direction: 'omnidirectional'
+        },
+        state: { on: state.power, bri: this.hueBrightness, mode: 'homeautomation', alert: 'none', reachable }
+      }
+    };
     for(const scene of this.hardware.experiences?.data.scenes||[])if(scene.alexa){const id=this.sceneLightId(scene.id);lights[id]={...lights[1],name:scene.name,uniqueid:lightIdentity(this.data.uuid,scene.id),state:{...lights[1].state,on:this.hardware.experiences.active?.scene.id===scene.id,bri:254}};}
     return lights;
   }
@@ -95,10 +120,18 @@ class Alexa {
   async request(req, res) {
     const started = performance.now();
     let recordHttp = () => {};
+    const wantsClose = String(req.headers?.connection || '').toLowerCase() === 'close';
     const send = (status, value) => {
       const payload = Buffer.from(JSON.stringify(value));
       recordHttp(status, value);
-      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': payload.length, 'Connection': 'close', 'X-Content-Type-Options': 'nosniff' });
+      res.writeHead(status, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Length': payload.length,
+        'Cache-Control': 'no-store, no-cache, must-revalidate, post-check=0, pre-check=0',
+        'Pragma': 'no-cache',
+        ...(wantsClose ? { 'Connection': 'close' } : {}),
+        'X-Content-Type-Options': 'nosniff'
+      });
       res.end(payload);
     };
     const ip = net.normalize(req.socket.remoteAddress);
@@ -108,7 +141,18 @@ class Alexa {
     const url = new URL(req.url, 'http://nexus.invalid');
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
     // Fixed labels keep Hue usernames and arbitrary request text out of diagnostics.
-    const resource = pathname === '/description.xml' ? 'Descrição da ponte' : /\/lights\/\d+\/state$/.test(pathname) ? 'Estado da luz' : /\/lights\/\d+$/.test(pathname) ? 'Luz individual' : /\/lights$/.test(pathname) ? 'Lista de luzes' : pathname === '/api' ? 'Cadastro Hue' : 'Configuração da ponte';
+    const resource = pathname === '/description.xml' ? 'Descrição da ponte'
+      : pathname === '/api' ? 'Cadastro Hue'
+      : pathname === '/api/config' || /\/config$/.test(pathname) ? 'Configuração da ponte'
+      : /\/lights\/new$/.test(pathname) ? 'Novas luzes'
+      : /\/lights\/\d+\/state$/.test(pathname) ? 'Estado da luz'
+      : /\/lights\/\d+$/.test(pathname) ? 'Luz individual'
+      : /\/lights$/.test(pathname) ? 'Lista de luzes'
+      : /\/groups(?:\/0)?$/.test(pathname) ? 'Grupos Hue'
+      : /\/capabilities$/.test(pathname) ? 'Capacidades Hue'
+      : /\/(?:scenes|schedules|sensors|rules|resourcelinks)$/.test(pathname) ? 'Seções Hue'
+      : /^\/api\/[a-zA-Z0-9_-]{1,80}$/.test(pathname) ? 'Estado completo Hue'
+      : 'Rota Hue desconhecida';
     recordHttp = (status, value) => {
       if (this.ownAddress(ip)) return;
       const event = { at: Date.now(), ip, resource, status, method: ['GET', 'POST', 'PUT'].includes(req.method) ? req.method : 'OTHER' };
@@ -123,7 +167,13 @@ class Alexa {
       this.diagnostics.lastHttp = event; this.diagnostics.recent.push(event);
       if (this.diagnostics.recent.length > 32) this.diagnostics.recent.shift();
     };
-    if (pathname === '/description.xml' && req.method === 'GET') { if (Date.now() < this.discoveryUntil && !this.ownAddress(ip)) this.candidates.set(ip, Date.now()); recordHttp(200); res.writeHead(200, { 'Content-Type': 'text/xml' }); return res.end(this.description(localIp)); }
+    if (pathname === '/description.xml' && req.method === 'GET') {
+      if (Date.now() < this.discoveryUntil && !this.ownAddress(ip)) this.candidates.set(ip, Date.now());
+      const xml = Buffer.from(this.description(localIp), 'utf8');
+      recordHttp(200);
+      res.writeHead(200, { 'Content-Type': 'text/xml; charset=utf-8', 'Content-Length': xml.length, ...(wantsClose ? { 'Connection': 'close' } : {}) });
+      return res.end(xml);
+    }
     // Hue discovery reads public bridge metadata before creating a user.
     if (pathname === '/api/config' && req.method === 'GET') { if (Date.now() < this.discoveryUntil && !this.ownAddress(ip)) this.candidates.set(ip, Date.now()); return send(200, this.config(localIp)); }
     if (!this.data.peers.includes(ip)) {
@@ -131,16 +181,23 @@ class Alexa {
       return send(403, [{ error: { type: 101, description: 'Approve this Echo in the Nexus RGB PC panel.' } }]);
     }
     if (pathname === '/api' && req.method === 'POST') return send(200, [{ success: { username: 'nexus_local' } }]);
-    const route = pathname.match(/^\/api\/([a-zA-Z0-9_-]{1,80})(?:\/lights(?:\/(\d+)(?:\/(state))?)?|\/(config|groups|scenes))?$/);
+    const route = pathname.match(/^\/api\/([a-zA-Z0-9_-]{1,80})(?:\/lights(?:\/(new|\d+)(?:\/(state))?)?|\/(config|groups(?:\/0)?|scenes|schedules|sensors|rules|resourcelinks|capabilities))?$/);
     if (!route) return send(404, {});
     const [, , light, change, section] = route;
+    if (change && light === 'new') return send(404, {});
     if (req.method === 'GET') {
       const lights = this.lights();
+      if (light === 'new') return send(200, { lastscan: 'none' });
       if (section === 'config') return send(200, this.config(localIp));
+      if (section === 'capabilities') return send(200, { lights: { available: 60 }, sensors: { available: 240 }, groups: { available: 64 }, scenes: { available: 100 }, schedules: { available: 100 }, rules: { available: 100 } });
+      if (section === 'groups/0') {
+        const power = this.store.data.master.power;
+        return send(200, { name: 'Lightset 0', lights: Object.keys(lights), type: 'LightGroup', state: { all_on: power, any_on: power }, recycle: false, action: { on: power, bri: this.hueBrightness, alert: 'none' } });
+      }
       if (section) return send(200, {});
       if (light) return send(lights[light] ? 200 : 404, lights[light] || {});
       if (/\/lights$/.test(pathname)) return send(200, lights);
-      return send(200, { lights, config: this.config(localIp), groups: {}, scenes: {} });
+      return send(200, { lights, config: this.config(localIp), groups: {}, scenes: {}, schedules: {}, rules: {}, sensors: {}, resourcelinks: {} });
     }
     if (change && req.method === 'PUT') {
       if (!this.lights()[light]) return send(404, {});
@@ -180,7 +237,7 @@ class Alexa {
   start() {
     if (this.server || !this.store.data.alexaEnabled) return;
     this.server = http.createServer((req, res) => { this.request(req, res).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); });
-    this.server.requestTimeout = 10000; this.server.headersTimeout = 8000; this.server.maxConnections = 16;
+    this.server.requestTimeout = 10000; this.server.headersTimeout = 8000; this.server.keepAliveTimeout = 5000; this.server.maxConnections = 16;
     this.server.on('error', error => { this.status = error.code === 'EADDRINUSE' ? `Porta ${this.port} da Alexa ocupada. Use Configurar portas no ícone do Nexus.` : `Falha na porta ${this.port}: ${error.code}`; this.stop(false); this.onChange(); });
     this.server.listen(this.port, '0.0.0.0', () => {
       this.port = this.server.address().port;
