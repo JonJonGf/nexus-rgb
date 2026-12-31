@@ -10,9 +10,9 @@
 
 Nexus RGB is free and open source. It runs locally on Windows, includes OpenRGB Headless, and has a Portuguese/English interface. No Nexus cloud account or telemetry is required.
 
-**Official release: v1.0.2.** Local RGB control, a spatial setup map, JSON/HTML effects, phone access and Alexa integration. This release modularizes HTTP routes, fixes premature scene cancellation on rejected/read-only requests, improves Alexa Hue v1 compatibility (`LWB010`, HTTP/1.1 keep-alive, multi-transport reachability, additional Hue v1 endpoints and recent Echo request diagnostics), consolidates CSS alert tokens and extracts pure hardware snapshot mapping. See [release notes](docs/releases/v1.0.2.md), [cooling](docs/en/COOLING.md) and [Alexa guide](docs/en/ALEXA.md).
+**Official release: v1.0.3.** Local RGB control, a spatial setup map, JSON/HTML effects, phone access and Alexa integration. This release adds instant TCP RST fast-rejection on port `443` when the Alexa bridge uses port `80` (fixing the 10-second Windows Firewall stealth timeout, false spoken errors and 20-second rollback shutoffs on modern Echo firmware), switches UPnP `deviceType` to `Basic:1`, improves recent Echo request logs (`on`/`off` + `TLS · RST`), removes the development label from Cooling, and trims verbose UI copy across the app. See [release notes](docs/releases/v1.0.3.md), [cooling](docs/en/COOLING.md) and [Alexa guide](docs/en/ALEXA.md).
 
-**[Download Windows installer](https://github.com/JonJonGf/nexus-rgb/releases/download/v1.0.2/NexusRGB-Setup-1.0.2.exe)** · [Release files and SHA-256 checksums](https://github.com/JonJonGf/nexus-rgb/releases/tag/v1.0.2)
+**[Download Windows installer](https://github.com/JonJonGf/nexus-rgb/releases/download/v1.0.3/NexusRGB-Setup-1.0.3.exe)** · [Release files and SHA-256 checksums](https://github.com/JonJonGf/nexus-rgb/releases/tag/v1.0.3)
 
 [Install](#installation) · [Effects and profiles](#effects-and-profiles) · [Setup map](#setup-map) · [Phone](#phone-and-local-network) · [Alexa](#alexa) · [Troubleshooting](#troubleshooting) · [Performance](#performance) · [Develop](#development)
 
@@ -36,7 +36,7 @@ OpenRGB handles supported hardware across brands. The separate native USB keyboa
 
 You need Windows 10/11 x64, compatible RGB hardware, and administrator permission for installation. A phone and optional compatible Echo must share the PC's local network.
 
-1. Download **NexusRGB-Setup-1.0.2.exe** from the official release above. No GitHub account is needed to download it.
+1. Download **NexusRGB-Setup-1.0.3.exe** from the official release above. No GitHub account is needed to download it.
 2. Close competing RGB applications, including other OpenRGB instances. They can contend for the same hardware even on different network ports.
 3. Run the installer and approve Windows' administrator request. Choose the installation directory, shortcuts and tray startup options.
 4. Keep the default network ports or choose available ones. See [network ports](#network-ports).
@@ -141,7 +141,7 @@ Echo model/firmware affects compatibility. Some units may perform a command yet 
 - **Prepare diagnostics** shows the exact report and lets you remove categories before downloading. No report is uploaded automatically.
 - Updates preserve settings and create `before-update-*.json` backups. Automatic backups are not deleted on a schedule; manage their disk usage.
 
-To uninstall, use Windows Apps, the Start-menu shortcut, or the official [NexusRGB-Uninstall-1.0.2.exe helper](https://github.com/JonJonGf/nexus-rgb/releases/download/v1.0.2/NexusRGB-Uninstall-1.0.2.exe). The helper finds the registered official installation. Removal deletes Nexus services and its firewall rules, preserving local data by default. Shared PawnIO and Visual C++ dependencies remain installed.
+To uninstall, use Windows Apps, the Start-menu shortcut, or the official [NexusRGB-Uninstall-1.0.3.exe helper](https://github.com/JonJonGf/nexus-rgb/releases/download/v1.0.3/NexusRGB-Uninstall-1.0.3.exe). The helper finds the registered official installation. Removal deletes Nexus services and its firewall rules, preserving local data by default. Shared PawnIO and Visual C++ dependencies remain installed.
 
 See [backup, diagnosis and updates](docs/en/BACKUP-AND-DIAGNOSTICS.md).
 

@@ -74,7 +74,7 @@
     shared=Object.assign(createCurve(saved?.points||selected.points,Boolean(saved?.points),saved?.interpolation||selected.interpolation||'linear'),{sources,minimum,critical});
     const fields=make('div',undefined,'cooling-fields');fields.append(sources.container,field('Mínimo (%)',minimum),field('Proteção térmica (°C)',critical));
     const save=make('button',T('Salvar como perfil personalizado'),'button subtle');save.type='button';save.addEventListener('click',()=>editPreset(null,shared.points.map(p=>[Number(p.temperature.value),Number(p.percent.value)]),shared.interpolation.value));
-    $('cooling-group').replaceChildren(make('h3',T('Curva compartilhada')),make('p',T('Escolha os canais abaixo. Todos seguem a mesma curva; os limites de cada canal continuam valendo. RPM pode variar entre fans.'),'muted small'),fields,shared.container,save);
+    $('cooling-group').replaceChildren(make('h3',T('Curva compartilhada')),make('p',T('Todos os canais marcados seguem esta curva.'),'muted small'),fields,shared.container,save);
     $('cooling-linked').checked=Boolean(saved)||force;linkedMode();
   }
   function graph(row){
@@ -118,7 +118,7 @@
     let dragged=null;svg.addEventListener('pointerdown',event=>{if(event.target.dataset.point===undefined)return;dragged=Number(event.target.dataset.point);svg.setPointerCapture(event.pointerId);event.preventDefault();});
     svg.addEventListener('pointermove',event=>{if(dragged===null)return;const matrix=svg.getScreenCTM();if(!matrix)return;const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;const local=point.matrixTransform(matrix.inverse()),p=row.points[dragged],previous=row.points[dragged-1],next=row.points[dragged+1];p.temperature.value=Math.round(Math.max(previous?Number(previous.temperature.value)+1:20,Math.min(next?Number(next.temperature.value)-1:100,20+(local.x-10)/3.5)));p.percent.value=Math.round(Math.max(previous?Number(previous.percent.value):20,Math.min(next?Number(next.percent.value):100,(140-local.y)/1.3)));graph(row);});
     for(const event of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(event,()=>{dragged=null;});
-    detail.append(field('Traçado da curva',interpolation),make('p',T('Arraste os pontos ou digite os valores. Salve para aplicar.'),'muted small'),svg,table,add);container.append(detail);graph(row);return row;
+    detail.append(field('Traçado da curva',interpolation),make('p',T('Arraste os pontos ou digite os valores.'),'muted small'),svg,table,add);container.append(detail);graph(row);return row;
   }
   function channel(control){
     const saved=data.assignments.find(a=>a.controlId===control.id),article=make('article',undefined,'panel cooling-channel');
@@ -139,7 +139,7 @@
     const saveIdentity=make('button',T('Salvar identificação'),'button subtle');saveIdentity.type='button';
     saveIdentity.addEventListener('click',async()=>{const preference={key:row.control.identityKey,name:name.value.trim(),hidden:hidden.checked},preferences=(data.channelPreferences||[]).filter(p=>p.key!==preference.key);preferences.push(preference);if(await change('/api/cooling',{channelPreferences:preferences}))row.presentationDirty=false;});
     for(const e of [name,hidden])e.addEventListener('input',()=>{row.presentationDirty=true;});
-    identification.append(summary,field('Nome deste canal',name),visibility,make('p',T('Salvar identificação não altera as rotações. Canais selecionados continuam visíveis.'),'muted small'),saveIdentity);article.append(identification);Object.assign(row,{channelName:name,channelHidden:hidden,saveIdentity});
+    identification.append(summary,field('Nome deste canal',name),visibility,saveIdentity);article.append(identification);Object.assign(row,{channelName:name,channelHidden:hidden,saveIdentity});
     rows.set(control.id,row);return article;
   }
   function assignments(){const group=sharedSettings();return [...rows.values()].filter(r=>r.enabled.checked).map(r=>{
@@ -188,7 +188,7 @@
       const displayedTemperature=output?output.temperature:temperature;
       if(!row.sources.container.hidden)updateSources(row.sources);
       row.output.textContent=(output?`${output.percent}% ${T('solicitado')}`:T('Sem comando de rotação'))+(Number.isFinite(displayedTemperature)?` · ${Math.round(displayedTemperature)} °C`:'')+(Number.isFinite(rpm)?` · ${Math.round(rpm)} RPM`:' · '+T('RPM não associado'))+(output?.failsafe?' · '+T('Sensor inválido: saída de proteção'):'');}
-    filterChannels();$('cooling-identification').hidden=!data.controls.length;$('cooling-empty').hidden=Boolean(data.controls.length);$('cooling-empty').textContent=T(data.mode==='off'?'Inicie a detecção para ver os canais compatíveis. Detectar sensores não altera a rotação.':'A biblioteca não informou canais de controle. A detecção não altera rotações nem garante suporte de escrita.');$('cooling-capabilities').hidden=data.mode==='off';$('cooling-capabilities').textContent=T('{0} sensores de temperatura · {1} leituras de RPM · {2} canais informados · {3} com faixa segura',data.sensors.length,data.fans.length,data.controls.length,data.controls.filter(c=>c.controllable).length);drawStatus();
+    filterChannels();$('cooling-empty').hidden=Boolean(data.controls.length);$('cooling-empty').textContent=T(data.mode==='off'?'Clique em Detectar sensores para listar os canais.':'Nenhum canal de controle encontrado.');$('cooling-capabilities').hidden=data.mode==='off';$('cooling-capabilities').textContent=T('{0} sensores de temperatura · {1} leituras de RPM · {2} canais informados · {3} com faixa segura',data.sensors.length,data.fans.length,data.controls.length,data.controls.filter(c=>c.controllable).length);drawStatus();
   }
   $('cooling-show-all').addEventListener('change',filterChannels);
   $('cooling-preview-profile').addEventListener('change',drawPreview);

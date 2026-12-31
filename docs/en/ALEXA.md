@@ -29,6 +29,19 @@ In addition to virtual brightness (separate from physical RGB brightness; only e
 - **Additional Hue v1 endpoints** (`/lights/new`, `/groups/0`, `/capabilities`, `/schedules`, `/sensors`, `/rules`, `/resourcelinks`), keeping unrecognized paths as `404` with the fixed label **Unknown Hue route**.
 - **Recent Echo requests list** under **Connections → Recent Echo requests** showing method, fixed route label, HTTP status, reachability, and response time for the last 8 session requests.
 
+## HTTPS fast reject on port 443 (v1.0.3)
+
+Recent Echo firmware tries HTTPS on port `443` twice (`5 s + 5 s = 10 s`) before falling back to HTTP on port `80`. When Windows Firewall stealth mode silently drops port `443`, commands hit a 10-second delay, time out aloud, and cause the Echo to queue a rollback `PUT` to turn the light back off ~20 s later.
+
+Starting with `v1.0.3`, when the HTTP bridge runs on port `80`:
+
+- A best-effort TCP listener on port `443` immediately closes connections with `TCP RST` (`socket.resetAndDestroy()`), with no TLS handshake or payload read. If another program already owns port `443`, HTTP on port `80` keeps running normally.
+- The installer adds the `Nexus RGB — Alexa HTTPS (recusa rápida)` firewall rule (`Inbound`, `Allow`, `LocalSubnet`, `EdgeTraversalPolicy Block`, scoped to Nexus's `node.exe`) only when Alexa uses port `80`, and removes it when switching ports or uninstalling.
+- UPnP `deviceType` uses `urn:schemas-upnp-org:device:Basic:1` (searches remain case-insensitive).
+- **Recent Echo requests** displays `on`/`off` on `PUT` rows and `TLS · HTTPS fast reject (443) · RST` entries.
+
+On the maintainer's physical Echo validation test, the full cycle (`2× 443` + `PUT` + `2× 443` + `GET`) dropped from **`20,035 ms`** to **`47 ms`**, with no spoken error and no automatic shutoff.
+
 ## When discovery or commands fail
 
 - Check the Echo model/firmware and local network isolation. Not all Echo combinations support the same Hue emulation behavior.

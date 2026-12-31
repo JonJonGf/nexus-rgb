@@ -79,3 +79,32 @@ test('Hue HTTP/1.1 reaproveita conexão keep-alive e envia cabeçalhos anti-cach
   assert.equal(get.body.state.on, false);
   assert.equal(get.localPort, put.localPort, 'PUT seguido de GET deve reutilizar o mesmo socket TCP.');
 });
+
+test('recusa rápida HTTPS (443) encerra conexão TCP imediatamente e libera a porta no stop', async t => {
+  const net = require('node:net');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-hue-tls-rst-'));
+  const store = new Store(directory);
+  const alexa = new Alexa(store, { connected: true, changed() {} }, directory, () => {}, {
+    port: 0,
+    httpsRejectPort: 0,
+    httpsRejectHost: '127.0.0.1',
+    getInterfaces: () => [{ address: '192.168.20.5', netmask: '255.255.255.0' }]
+  });
+  t.after(() => { alexa.stop(); fs.rmSync(directory, { recursive: true, force: true }); });
+  alexa.startHttpsReject();
+  await new Promise(resolve => alexa.httpsRejectServer.once('listening', resolve));
+  const rejectPort = alexa.httpsRejectServer.address().port;
+  const started = performance.now();
+  const outcome = await new Promise((resolve, reject) => {
+    const socket = net.connect(rejectPort, '127.0.0.1');
+    const timer = setTimeout(() => { socket.destroy(); reject(new Error('HTTPS reject socket timed out')); }, 500);
+    socket.on('error', err => { clearTimeout(timer); resolve(err.code); });
+    socket.on('close', hadError => { clearTimeout(timer); if (!hadError) resolve('CLOSED'); });
+  });
+  const elapsed = performance.now() - started;
+  assert.ok(['ECONNRESET', 'CLOSED'].includes(outcome), `Unexpected outcome: ${outcome}`);
+  assert.ok(elapsed < 500, `Expected fast reject under 500ms, got ${elapsed}ms`);
+  assert.equal(alexa.diagnostics.lastHttp, null);
+  alexa.stop();
+  assert.equal(alexa.httpsRejectServer, null);
+});

@@ -486,7 +486,7 @@
       $('alexa-status').textContent = T(networkInfo.alexa.status); $('alexa-enabled').checked = networkInfo.alexa.enabled;
       const diagnostic = networkInfo.alexa.diagnostics || {};
       const time = item => new Date(item.at).toLocaleTimeString(T.locale());
-      $('alexa-light-name').textContent = T`A única luz aparece como ${networkInfo.alexa.lightName || 'Iluminação Nexus'}. Use “Alexa, acenda a Iluminação Nexus” ou “Alexa, apague a Iluminação Nexus”. Cor, brilho e efeitos ficam no app e são preservados ao religar.`;
+      $('alexa-light-name').textContent = T`Luz na Alexa: “${networkInfo.alexa.lightName || 'Iluminação Nexus'}” (ligar e desligar; cor e efeitos ficam no app).`;
       $('alexa-search-diagnostic').textContent = diagnostic.lastSearch ? T`Busca pela ponte recebida de ${diagnostic.lastSearch.ip} às ${time(diagnostic.lastSearch)}.` : T('Aguardando uma busca pela ponte na rede local.');
       $('alexa-http-diagnostic').textContent = diagnostic.lastHttp ? `${diagnostic.lastHttp.resource}: ${diagnostic.lastHttp.ip} · ${diagnostic.lastHttp.status === 403 ? T('aguardando autorização no painel') : diagnostic.lastHttp.status < 400 ? T('recebida') : T('recusada')} · ${time(diagnostic.lastHttp)}.` : T('O Echo ainda não consultou as luzes desta ponte.');
       $('alexa-command-diagnostic').textContent = diagnostic.lastCommand ? T`Último comando recebido: ${diagnostic.lastCommand.name} · luzes ${diagnostic.lastCommand.power ? T('ligadas') : T('apagadas')} · ${time(diagnostic.lastCommand)}.` : T('Nenhum comando de iluminação recebido nesta sessão.');
@@ -496,9 +496,14 @@
         const recent = Array.isArray(diagnostic.recent) ? diagnostic.recent.slice(-8).reverse() : [];
         if (!recent.length) recentList.append(el('li', '', T('Nenhuma consulta HTTP registrada nesta sessão.')));
         for (const item of recent) {
+          if (item.method === 'TLS') {
+            recentList.append(el('li', '', `TLS · ${T(item.resource || '')} · RST · ${time(item)}`));
+            continue;
+          }
+          const powerText = item.method === 'PUT' && typeof item.power === 'boolean' ? ` · ${item.power ? T('ligar') : T('apagar')}` : '';
           const reachableText = typeof item.reachable === 'boolean' ? ` · ${item.reachable ? T('alcançável') : T('sem controlador')}` : '';
           const msText = typeof item.responseMs === 'number' ? ` · ${item.responseMs} ms` : '';
-          recentList.append(el('li', '', `${item.method || 'GET'} · ${T(item.resource || '')} · HTTP ${item.status}${reachableText}${msText} · ${time(item)}`));
+          recentList.append(el('li', '', `${item.method || 'GET'} · ${T(item.resource || '')}${powerText} · HTTP ${item.status}${reachableText}${msText} · ${time(item)}`));
         }
       }
       $('discover-alexa').disabled = !networkInfo.alexa.enabled;

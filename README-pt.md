@@ -4,7 +4,7 @@
 
 [Compatibilidade e limites atuais](docs/COMPATIBILIDADE.md): detectar, controlar RGB, monitorar sensores e aplicar curvas de fan têm requisitos diferentes.
 
-> **Versão oficial 1.0.2:** rotas HTTP modularizadas, correção do cancelamento prematuro de cenas em requisições recusadas ou somente leitura, compatibilidade Hue v1 aprimorada na ponte Alexa (`LWB010`, HTTP/1.1 keep-alive, alcance multi-transporte, seções Hue adicionais e histórico recente de consultas do Echo), consolidação de tokens CSS e extração pura do snapshot de hardware. Consulte as [notas](docs/releases/v1.0.2.md), o [guia da Alexa](docs/ALEXA.md) e o [guia de ventilação](docs/VENTILACAO.md).
+> **Versão oficial 1.0.3:** recusa rápida TCP RST na porta `443` para a ponte Alexa (elimina o atraso de 10 s, o aviso falso de erro e o desligamento de reversão no Echo; validada em Echo físico: `20 s` → `47 ms`), ajuste UPnP `Basic:1`, logs mais claros em **Últimas consultas do Echo** (`ligar`/`apagar` + `TLS · RST`), remoção do rótulo de desenvolvimento em **Ventilação** e limpeza geral de textos em toda a interface (PT/EN). Consulte as [notas](docs/releases/v1.0.3.md), o [guia da Alexa](docs/ALEXA.md) e o [guia de ventilação](docs/VENTILACAO.md).
 
 <p align="center">
   <img src="docs/assets/nexus-banner.svg" alt="Nexus RGB Studio — Seu RGB. Sua rede. Seu controle. Windows, OpenRGB incluído, controle local e Alexa para ligar e desligar." width="100%">
@@ -17,8 +17,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/JonJonGf/nexus-rgb/releases/download/v1.0.2/NexusRGB-Setup-1.0.2.exe"><b>⬇️ Baixar instalador para Windows</b></a> ·
-  <a href="https://github.com/JonJonGf/nexus-rgb/releases/tag/v1.0.2">Arquivos da versão</a>
+  <a href="https://github.com/JonJonGf/nexus-rgb/releases/download/v1.0.3/NexusRGB-Setup-1.0.3.exe"><b>⬇️ Baixar instalador para Windows</b></a> ·
+  <a href="https://github.com/JonJonGf/nexus-rgb/releases/tag/v1.0.3">Arquivos da versão</a>
 </p>
 
 <p align="center">
@@ -32,7 +32,7 @@
   <a href="docs/DESENVOLVIMENTO.md">Desenvolver</a>
 </p>
 
-> **Gratuito e de código aberto.** Versão **v1.0.2**: iluminação local com OpenRGB Headless e ventilação opcional por capacidades. Consulte as [notas da versão](docs/releases/v1.0.2.md) e os [limites de compatibilidade](docs/COMPATIBILIDADE.md). Os executáveis Nexus ainda não têm assinatura digital própria. A compatibilidade depende do modelo, revisão e suporte do controlador incorporado.
+> **Gratuito e de código aberto.** Versão **v1.0.3**: iluminação local com OpenRGB Headless e ventilação opcional por capacidades. Consulte as [notas da versão](docs/releases/v1.0.3.md) e os [limites de compatibilidade](docs/COMPATIBILIDADE.md). Os executáveis Nexus ainda não têm assinatura digital própria. A compatibilidade depende do modelo, revisão e suporte do controlador incorporado.
 
 O controle de componentes e controladoras de outras marcas utiliza o OpenRGB incluído. A integração USB própria está limitada ao descritor do Royal Kludge RK61 já exercitado, usando os efeitos internos do teclado e comandos quando o estado muda. Os encoders de outras controladoras são experimentais e não equivalem a suporte físico validado. Não há medição que comprove latência zero ou uma taxa universal de animação dos teclados.
 
@@ -83,10 +83,10 @@ A apresentação inicial aparece somente no primeiro acesso de uma instalação 
 O arquivo para instalar esta versão se chama:
 
 ```text
-NexusRGB-Setup-1.0.2.exe
+NexusRGB-Setup-1.0.3.exe
 ```
 
-Baixe o [instalador compilado](https://github.com/JonJonGf/nexus-rgb/releases/download/v1.0.2/NexusRGB-Setup-1.0.2.exe) ou abra a [página da versão](https://github.com/JonJonGf/nexus-rgb/releases/tag/v1.0.2) para consultar os executáveis, hashes SHA256 e mudanças da prévia.
+Baixe o [instalador compilado](https://github.com/JonJonGf/nexus-rgb/releases/download/v1.0.3/NexusRGB-Setup-1.0.3.exe) ou abra a [página da versão](https://github.com/JonJonGf/nexus-rgb/releases/tag/v1.0.3) para consultar os executáveis, hashes SHA256 e mudanças da prévia.
 
 **Download gratuito e público:** não é necessário ter conta GitHub para baixar o instalador ou o código. O painel na LAN também funciona sem conta ou login.
 
@@ -100,7 +100,7 @@ Se você prefere instalar a partir do código, clone o repositório e siga [como
 
 ### 4. Instale
 
-1. Dê dois cliques em **NexusRGB-Setup-1.0.2.exe**.
+1. Dê dois cliques em **NexusRGB-Setup-1.0.3.exe**.
 2. Autorize o pedido de administrador do Windows para iniciar a instalação.
 3. Escolha se deseja criar o atalho na área de trabalho e mostrar o ícone ao entrar no Windows.
 4. Em **Portas da rede**, mantenha os padrões ou escolha portas disponíveis. Consulte [como resolver conflitos de porta](#portas).
@@ -284,7 +284,7 @@ O painel Nexus atende somente a rede local. Comandos fora de casa pelo aplicativ
 
 ## 🧹 Desinstalar o Nexus RGB
 
-1. Baixe [NexusRGB-Uninstall-1.0.2.exe](https://github.com/JonJonGf/nexus-rgb/releases/download/v1.0.2/NexusRGB-Uninstall-1.0.2.exe).
+1. Baixe [NexusRGB-Uninstall-1.0.3.exe](https://github.com/JonJonGf/nexus-rgb/releases/download/v1.0.3/NexusRGB-Uninstall-1.0.3.exe).
 2. Abra o arquivo e autorize o pedido de administrador do Windows.
 3. Confirme a remoção na janela do desinstalador e aguarde a conclusão.
 

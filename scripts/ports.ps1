@@ -4,7 +4,10 @@ function Assert-NexusPorts([int]$PanelPort,[int]$SDKPort,[int]$AlexaPort) {
   if(@(@($PanelPort,$SDKPort,$AlexaPort) | Select-Object -Unique).Count -ne 3){throw 'Use três portas TCP diferentes.'}
 }
 function Set-NexusPortFirewall([string]$NodePath,[int]$PanelPort,[int]$AlexaPort) {
-  foreach($rule in @(@{Name='Nexus RGB — Painel LAN';Port=$PanelPort},@{Name='Nexus RGB — Alexa LAN';Port=$AlexaPort})) {
+  Get-NetFirewallRule -DisplayName 'Nexus RGB — Alexa HTTPS (recusa rápida)' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+  $rules=@(@{Name='Nexus RGB — Painel LAN';Port=$PanelPort},@{Name='Nexus RGB — Alexa LAN';Port=$AlexaPort})
+  if($AlexaPort -eq 80){$rules+=@{Name='Nexus RGB — Alexa HTTPS (recusa rápida)';Port=443}}
+  foreach($rule in $rules) {
     Get-NetFirewallRule -DisplayName $rule.Name -ErrorAction SilentlyContinue | Remove-NetFirewallRule
     New-NetFirewallRule -DisplayName $rule.Name -Group 'Nexus RGB' -Direction Inbound -Action Allow -Program $NodePath -Protocol TCP -LocalPort $rule.Port -Profile Any -InterfaceType Wired,Wireless -RemoteAddress LocalSubnet -EdgeTraversalPolicy Block | Out-Null
   }

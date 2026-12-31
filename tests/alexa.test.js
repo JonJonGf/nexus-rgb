@@ -198,6 +198,9 @@ test('SSDP responde ao tipo solicitado e ignora buscas de outros dispositivos', 
   assert.match(response, /^HTTP\/1\.1 200 OK/); assert.match(response, /\r\nST: upnp:rootdevice\r\n/);
   assert.match(response, /LOCATION: http:\/\/192.168.20.5:80\/description.xml/);
   assert.match(response, /USN: uuid:e7790cc1-d2a4-4c01-b16c-b743c5066530::upnp:rootdevice/);
+  assert.deepEqual(searchTargets(search('urn:schemas-upnp-org:device:basic:1'), uuid), ['urn:schemas-upnp-org:device:Basic:1']);
+  assert.deepEqual(searchTargets(search('urn:schemas-upnp-org:device:Basic:1'), uuid), ['urn:schemas-upnp-org:device:Basic:1']);
+  assert.match(Alexa.prototype.description.call({ port: 80, identity: { serial: '001788010203' }, data: { uuid } }, '192.168.20.5'), /<deviceType>urn:schemas-upnp-org:device:Basic:1<\/deviceType>/);
 });
 
 test('descoberta acompanha DHCP e troca de IP sem reiniciar a ponte ou ampliar aprovação', t => {

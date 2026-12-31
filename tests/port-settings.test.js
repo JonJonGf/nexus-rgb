@@ -99,14 +99,25 @@ if((Get-NexusPorts).PanelPort -ne 5200){throw 'Saved port ignored'}
 foreach($invalid in @('5200',0,65536)) {$script:saved.PanelPort=$invalid; $failed=$false; try {Get-NexusPorts | Out-Null} catch {$failed=$true}; if(-not $failed){throw 'Invalid registry port accepted'}}
 $failed=$false; try {Assert-NexusPorts 5200 5200 80} catch {$failed=$true}; if(-not $failed){throw 'Duplicate ports accepted'}
 $script:rules=@()
-function Get-NetFirewallRule {}
+function Get-NetFirewallRule($DisplayName) {
+  if($DisplayName -and $script:ruleNames.ContainsKey($DisplayName)){$script:removed+=@($DisplayName)}
+}
 function Remove-NetFirewallRule {}
+$script:ruleNames=@{}; $script:removed=@()
 function New-NetFirewallRule($DisplayName,$Group,$Direction,$Action,$Program,$Protocol,$LocalPort,$Profile,$InterfaceType,$RemoteAddress,$EdgeTraversalPolicy) {
   if($Group -ne 'Nexus RGB' -or $Direction -ne 'Inbound' -or $Action -ne 'Allow' -or $Protocol -ne 'TCP' -or $RemoteAddress -ne 'LocalSubnet' -or $EdgeTraversalPolicy -ne 'Block'){throw 'Firewall scope widened'}
   $script:rules+=@($LocalPort)
+  $script:ruleNames[$DisplayName]=$true
 }
 Set-NexusPortFirewall 'C:\Nexus\node.exe' 5200 8080
 if(($script:rules -join ',') -ne '5200,8080'){throw 'Wrong firewall ports'}
+$script:rules=@(); $script:removed=@()
+Set-NexusPortFirewall 'C:\Nexus\node.exe' 5050 80
+if(($script:rules -join ',') -ne '5050,80,443'){throw ('Expected 5050,80,443 got '+($script:rules -join ','))}
+$script:rules=@(); $script:removed=@()
+Set-NexusPortFirewall 'C:\Nexus\node.exe' 5200 8080
+if(($script:rules -join ',') -ne '5200,8080'){throw 'Wrong firewall ports after leaving 80'}
+if(-not ($script:removed -contains 'Nexus RGB — Alexa HTTPS (recusa rápida)')){throw 'Port 443 rule was not removed when leaving port 80'}
 'port-rules-safe'
 `);
   const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', file], { encoding: 'utf8', windowsHide: true, env: { ...process.env, NEXUS_PORT_HELPER: path.resolve(__dirname, '../scripts/ports.ps1') } });

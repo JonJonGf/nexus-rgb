@@ -32,6 +32,19 @@ Além do brilho virtual da alpha.20 (separado do brilho RGB real e exigindo `on`
 
 > **Importante:** testes automatizados validam o protocolo HTTP e a coerência das respostas, mas não reproduzem o firmware de um Echo físico. Se o Echo apagar a luz e anunciar falha após alguns segundos, remova eventuais cadastros antigos duplicados de *Iluminação Nexus* e desative a skill Philips Hue na nuvem no app Alexa antes de testar novamente.
 
+## Recusa rápida HTTPS na porta 443 (a partir da v1.0.3)
+
+Firmwares recentes do Echo tentam HTTPS na porta `443` duas vezes (`5 s + 5 s = 10 s`) antes de cair para HTTP na porta `80`. Com o *Stealth Mode* do Firewall do Windows descartando a porta `443` em silêncio, o comando sofria atraso de 10 s, estourava o tempo-limite de voz e levava o Echo a enviar um `PUT` de desligamento ~20 s depois.
+
+A partir da `v1.0.3`, quando a ponte HTTP roda na porta `80`:
+
+- Um socket TCP *best-effort* na porta `443` recusa conexões imediatamente com `TCP RST` (`socket.resetAndDestroy()`), sem handshake TLS nem leitura de payload. Se outro aplicativo ocupar a `443`, a ponte HTTP na porta `80` continua funcionando normalmente.
+- O instalador cria a regra `Nexus RGB — Alexa HTTPS (recusa rápida)` (`Inbound`, `Allow`, `LocalSubnet`, `EdgeTraversalPolicy Block`, restrita ao `node.exe` do Nexus) apenas quando a porta da Alexa é `80`, removendo-a ao trocar de porta ou desinstalar.
+- O descritor UPnP usa `urn:schemas-upnp-org:device:Basic:1` (a busca continua case-insensitive).
+- **Últimas consultas do Echo** exibe `ligar`/`apagar` nos `PUT` e entradas `TLS · Recusa rápida HTTPS (443) · RST`.
+
+No teste físico de validação com o Echo real do mantenedor, o ciclo completo (`2× 443` + `PUT` + `2× 443` + `GET`) caiu de **`20.035 ms`** para **`47 ms`**, sem erro de voz e sem desligamento automático.
+
 ## Teste com um Echo físico
 
 1. Anote brilho, cor/efeito e estado de componentes individuais no Nexus.

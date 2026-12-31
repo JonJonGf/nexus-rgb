@@ -2,7 +2,7 @@
 
 O Nexus RGB é gratuito, com código original público sob [MIT](../LICENSE.md). Este documento reúne os critérios de qualidade e a matriz de validação para ampliar a distribuição.
 
-Revisão de 30/12/2026: a versão oficial 1.0.2 reúne os contratos de software, a modularização das rotas HTTP, as melhorias de compatibilidade Hue v1 da Alexa e os ciclos automatizados de validação. A versão 1.0.1 anterior está documentada no [relatório](validation/2026-11-07-stable-1.0.md). A ventilação por hardware permanece opcional e experimental. Assinatura digital, matriz ampliada Windows 10/11, boot físico e ensaios com novos modelos continuam como critérios pendentes abaixo.
+Revisão de 31/12/2026: a versão oficial 1.0.3 corrige o timeout silencioso de 10 s na porta `443` da ponte Alexa via recusa rápida TCP RST (validada em Echo físico), remove rótulos de desenvolvimento da aba Ventilação e enxuga textos da interface. A versão 1.0.2 anterior está documentada em [notas](releases/v1.0.2.md) e a 1.0.1 no [relatório](validation/2026-11-07-stable-1.0.md). A ventilação por hardware permanece opcional e experimental. Assinatura digital, matriz ampliada Windows 10/11, boot físico e ensaios com novos modelos continuam como critérios pendentes abaixo.
 
 A [revisão de 14/10/2026](VALIDACAO.md) inclui testes adicionais de segurança, recuperação do supervisor e instalação/atualização/desinstalação/reinstalação reais numa VM descartável Windows Server 2025. O ciclo da VM passou em 45 verificações. Ainda é necessário completar a matriz Windows 10/11 e hardware físico descrita abaixo.
 

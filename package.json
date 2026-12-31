@@ -1,6 +1,6 @@
 {
   "name": "nexus-rgb",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Controle RGB de PCs Windows, gratuito, aberto e local",
   "license": "MIT",

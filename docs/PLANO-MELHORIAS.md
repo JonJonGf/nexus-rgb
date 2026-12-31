@@ -2,7 +2,11 @@
 
 Este é o índice atual. [Propostas e evidências anteriores](HISTORICO-PLANO-MELHORIAS-2026-10-30.md) foram preservadas; rótulos antigos “pendente” não devem iniciar implementações repetidas. [Git/instalação](CONTEXTO-DESENVOLVIMENTO.md).
 
-## Entrega atual: oficial 1.0.2 (preparação e validação)
+## Entrega atual: oficial 1.0.3 (preparação e validação)
+
+Recusa rápida TCP RST na porta `443` para a ponte Alexa (eliminando o atraso de 10 s no Firewall do Windows e o desligamento de reversão no Echo; validada em Echo físico: `20.035 ms` → `47 ms`), ajuste UPnP `Basic:1`, logs `ligar`/`apagar` + `TLS · RST` em **Últimas consultas do Echo**, remoção do rótulo de desenvolvimento na aba **Ventilação** e limpeza geral de textos excessivos na interface (PT/EN). Consulte [notas da v1.0.3](releases/v1.0.3.md) e [guia da Alexa](ALEXA.md).
+
+## Entrega anterior: oficial 1.0.2 (publicada)
 
 Reabertura solicitada pelo usuário para descontinuar definitivamente o experimento de bateria, incorporar a modularização das rotas HTTP (`dc3ad9a`), melhorar a compatibilidade Hue v1 da ponte Alexa, consolidar tokens/regras CSS, extrair `server/hardware-snapshot.js` e alinhar `docs/ROADMAP.md`. Consulte [notas da v1.0.2](releases/v1.0.2.md) e [guia da Alexa](ALEXA.md).
 

@@ -4,5 +4,5 @@ using System.Reflection;
 [assembly: AssemblyProduct("Nexus RGB")]
 [assembly: AssemblyCompany("JonJonGf")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 JonJonGf")]
-[assembly: AssemblyVersion("1.0.2.0")]
-[assembly: AssemblyFileVersion("1.0.2.0")]
+[assembly: AssemblyVersion("1.0.3.0")]
+[assembly: AssemblyFileVersion("1.0.3.0")]

@@ -1,5 +1,6 @@
 'use strict';
 const http = require('node:http');
+const tcp = require('node:net');
 const dgram = require('node:dgram');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -8,7 +9,7 @@ const { readJson, writeJson } = require('./store');
 const { RateLimiter } = require('./security');
 const xmlEscape = value => String(value).replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]);
 const LIGHT_NAME = 'Iluminação Nexus';
-const HUE_DEVICE_TYPE = 'urn:schemas-upnp-org:device:basic:1';
+const HUE_DEVICE_TYPE = 'urn:schemas-upnp-org:device:Basic:1';
 function bridgeIdentity(uuid) {
   const suffix = crypto.createHash('sha256').update(uuid).digest('hex').slice(0, 6);
   const hex = '001788' + suffix;
@@ -34,12 +35,14 @@ class Alexa {
   constructor(store, hardware, directory, onChange, options = {}) {
     this.store = store; this.hardware = hardware; this.onChange = onChange; this.port = options.port ?? 80;
     this.getInterfaces = options.getInterfaces || net.adapters;
+    this.httpsRejectPort = options.httpsRejectPort;
+    this.httpsRejectHost = options.httpsRejectHost || '0.0.0.0';
     this.file = path.join(directory, 'alexa.json'); this.data = readJson(this.file, { uuid: crypto.randomUUID(), peers: [] });
     this.identity = bridgeIdentity(this.data.uuid);
     // Hue compatibility state is separate from the user's RGB brightness.
     // A brightness-only request must never turn an explicitly off setup on.
     this.hueBrightness = 254;
-    this.diagnostics = { lastSearch: null, lastHttp: null, lastCommand: null, recent: [] };
+    this.diagnostics = { lastSearch: null, lastHttp: null, lastCommand: null, httpsRejects: 0, recent: [] };
     this.candidates = new Map(); this.discoveryUntil = 0; this.status = 'Desativada'; this.rate = new RateLimiter(60);
     this.multicastInterfaces = new Set();
   }
@@ -234,6 +237,27 @@ class Alexa {
     }
     return send(405, {});
   }
+  startHttpsReject() {
+    if (this.httpsRejectServer || this.httpsRejectPort === false) return;
+    const targetPort = typeof this.httpsRejectPort === 'number' ? this.httpsRejectPort : (this.port === 80 ? 443 : null);
+    if (targetPort === null) return;
+    this.httpsRejectServer = tcp.createServer(socket => {
+      socket.on('error', () => {});
+      const ip = net.normalize(socket.remoteAddress);
+      try { socket.resetAndDestroy(); } catch { socket.destroy(); }
+      if (!this.ownAddress(ip) && net.sameSubnet(ip, this.getInterfaces()) && this.rate.take(ip + ':https')) {
+        this.diagnostics.httpsRejects = (this.diagnostics.httpsRejects || 0) + 1;
+        this.diagnostics.recent.push({ at: Date.now(), ip, resource: 'Recusa rápida HTTPS (443)', status: 0, method: 'TLS', responseMs: 0, finished: true });
+        if (this.diagnostics.recent.length > 32) this.diagnostics.recent.shift();
+      }
+    });
+    this.httpsRejectServer.maxConnections = 16;
+    this.httpsRejectServer.on('error', () => {
+      try { this.httpsRejectServer?.close(); } catch {}
+      this.httpsRejectServer = null;
+    });
+    this.httpsRejectServer.listen(targetPort, this.httpsRejectHost);
+  }
   start() {
     if (this.server || !this.store.data.alexaEnabled) return;
     this.server = http.createServer((req, res) => { this.request(req, res).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); });
@@ -241,6 +265,7 @@ class Alexa {
     this.server.on('error', error => { this.status = error.code === 'EADDRINUSE' ? `Porta ${this.port} da Alexa ocupada. Use Configurar portas no ícone do Nexus.` : `Falha na porta ${this.port}: ${error.code}`; this.stop(false); this.onChange(); });
     this.server.listen(this.port, '0.0.0.0', () => {
       this.port = this.server.address().port;
+      this.startHttpsReject();
       this.status = 'Ponte local ativa'; this.onChange();
       this.socket = dgram.createSocket({ type: 'udp4', reuseAddr: true });
       this.socket.on('error', error => { this.status = `Descoberta indisponível: ${error.code}`; this.onChange(); });
@@ -261,6 +286,6 @@ class Alexa {
       });
     });
   }
-  stop(reset = true) { clearInterval(this.notifyTimer); clearInterval(this.interfaceTimer); this.multicastInterfaces.clear(); this.udpReady = false; this.server?.closeAllConnections(); this.server?.close(); this.server = null; try { this.socket?.close(); } catch {} this.socket = null; if (reset) this.status = 'Desativada'; }
+  stop(reset = true) { clearInterval(this.notifyTimer); clearInterval(this.interfaceTimer); this.multicastInterfaces.clear(); this.udpReady = false; this.httpsRejectServer?.closeAllConnections?.(); try { this.httpsRejectServer?.close(); } catch {} this.httpsRejectServer = null; this.server?.closeAllConnections(); this.server?.close(); this.server = null; try { this.socket?.close(); } catch {} this.socket = null; if (reset) this.status = 'Desativada'; }
 }
 module.exports = { Alexa, huePatch, bridgeIdentity, searchTargets };

@@ -1,6 +1,40 @@
-# Contexto atual — 30/12/2026
+# Contexto atual — 31/12/2026
 
 Leia este resumo, o [plano](PLANO-MELHORIAS.md) e o [índice do código](ARCHITECTURE.md). [AGENTS.md](../AGENTS.md) continua obrigatório. Históricos preservam as evidências anteriores.
+
+## Lote atual: preparação da versão oficial v1.0.3 (31/12/2026)
+
+- **Validação física confirmada pelo usuário (31/12/2026):** após instalar o build local de teste com recusa rápida na porta `443`, o usuário confirmou resposta imediata no Echo real sem erro de voz e sem desligamento automático. As métricas reais em **Últimas consultas do Echo** caíram de **`20.035 ms`** para **`47 ms`** no ciclo completo (`2× 443 RST` + `PUT` + `2× 443 RST` + `GET`, ~425× mais rápido).
+- **Decisões do usuário (31/12/2026):**
+  - Publicar oficialmente a **`v1.0.3`** com essa correção.
+  - Remover o rótulo `DESENVOLVIMENTO / RESFRIAMENTO` (e referências a experimental) da aba **Ventilação** e enxugar textos excessivos em toda a interface do aplicativo (PT/EN).
+- **O que mudou nesta preparação:**
+  - `server/alexa.js`, `scripts/ports.ps1`, `public/app.js`, `public/en.js`: recusa rápida TCP RST na porta `443` quando a ponte HTTP roda na porta `80` (regra `LocalSubnet` restrita ao `node.exe`, removida ao trocar de porta ou desinstalar), `HUE_DEVICE_TYPE` = `urn:schemas-upnp-org:device:Basic:1`, contador `httpsRejects` e exibição de `ligar`/`apagar` + `TLS · RST` em **Últimas consultas do Echo**.
+  - `public/index.html`, `public/cooling.js`, `public/app.js`, `public/en.js`: `DESENVOLVIMENTO / RESFRIAMENTO` → `NEXUS / VENTILAÇÃO`, parágrafos redundantes removidos/encurtados em todas as abas e diálogos (mantendo controles, acessibilidade e avisos de segurança como estrobo), e `100%` das chaves `data-i18n` cobertas em `public/en.js` (326/326, incluindo `Modo` e `Perfil`).
+  - Versão atualizada de `1.0.2` para `1.0.3` em `package.json`, `package-lock.json`, `native/AppInfo.cs`, `native/NexusDiagnostic.cs`, `installer/NexusRGB.iss`, `installer/backup-before-upgrade.ps1`, `README.md`, `README-en.md`, `README-pt.md`, `docs/en/README.md`, `docs/ASSINATURA.md`, `docs/COMERCIAL.md`, `docs/DESENVOLVIMENTO.md`, `docs/VENTILACAO.md`, `docs/en/COOLING.md`, `docs/PLANO-MELHORIAS.md`, `docs/ALEXA.md`, `docs/en/ALEXA.md` e novas notas em `docs/releases/v1.0.3.md`.
+  - Testes atualizados: `tests/alexa.test.js`, `tests/alexa-http.test.js`, `tests/port-settings.test.js` e `tests/ui/alexa-diagnostics.spec.js`.
+- **Estado do Git:** preparação na branch `main` (release pública atual ainda `v1.0.2`, `8c8b303`; PC instalado roda o build local de teste da correção `443`). Suítes completas, push, tag `v1.0.3` e publicação em seguida.
+
+## Diagnóstico anterior (30–31/12/2026): recusa rápida HTTPS (443) para Alexa
+
+- **Diagnóstico real observado na `v1.0.2` (30/12/2026):**
+  - Após instalar a `v1.0.2`, o painel **Últimas consultas do Echo** mostrou intervalos cravados de `10.015–10.033 ms` entre requisições consecutivas (`PUT` → `GET` → `PUT` de reversão → `GET`), apesar de o servidor HTTP na porta `80` responder em `6–12 ms` com `HTTP 200` e `reachable: true`.
+  - Causa compatível com o firmware atual do Echo + *Stealth Mode* do Firewall do Windows: o Echo tenta HTTPS na porta `443` duas vezes (`5 s + 5 s = 10 s`) antes de cair para HTTP na porta `80`; sem regra/socket na `443`, o firewall descarta em silêncio, estourando o tempo-limite de voz e levando o Echo a enfileirar `PUT` de desligamento (reversão ~20 s após acender).
+- **Decisão do usuário (31/12/2026):** autorizou implementar a correção e instalar um build de teste local neste PC (com confirmação UAC, sem PawnIO, sem reiniciar o Windows) **antes** de commitar ou publicar uma eventual `v1.0.3`.
+- **O que mudou (somente local, não commitado, sem push/tag/release):**
+  - `server/alexa.js`: `startHttpsReject()` best-effort (ativo automaticamente na porta `443` quando a ponte HTTP roda na porta `80`) encerrando conexões TCP imediatamente via `socket.resetAndDestroy()` (`TCP RST` sem handshake TLS nem leitura de payload), sem derrubar a porta `80` se a `443` estiver ocupada; contador `diagnostics.httpsRejects` e entrada `TLS` (`Recusa rápida HTTPS (443)`) em `diagnostics.recent` sem sobrescrever `lastHttp`; `HUE_DEVICE_TYPE` ajustado para `urn:schemas-upnp-org:device:Basic:1` (busca segue case-insensitive).
+  - `scripts/ports.ps1`: `Set-NexusPortFirewall` adiciona a regra `Nexus RGB — Alexa HTTPS (recusa rápida)` na porta TCP `443` (`Inbound`, `Allow`, `LocalSubnet`, `EdgeTraversalPolicy Block`, restrita ao `node.exe` do Nexus) somente quando `$AlexaPort -eq 80`, removendo-a ao trocar de porta ou desinstalar.
+  - `public/app.js` e `public/en.js`: exibe `ligar`/`apagar` nos registros `PUT` e formato `TLS · Recusa rápida HTTPS (443) · RST` em **Últimas consultas do Echo** (PT/EN).
+  - Testes atualizados: `tests/alexa.test.js`, `tests/alexa-http.test.js` (teste TCP real de recusa rápida), `tests/port-settings.test.js` (escopo e remoção da regra `443`) e `tests/ui/alexa-diagnostics.spec.js`.
+- **Testes e instalação local executados:**
+  - `node --test tests/alexa.test.js tests/alexa-http.test.js tests/port-settings.test.js`: **15/15** aprovados.
+  - `npx.cmd playwright test tests/ui/alexa-diagnostics.spec.js`: **1/1** aprovado (PT/EN, desktop e 390 px).
+  - `npm.cmd test`: **337/337** aprovados (0 falhas, 0 pulados, 85,0 s).
+  - Backup privado dos 89 arquivos de dados salvo em `data/alexa443-test/backup-before/` antes da instalação.
+  - Build local gerado via `scripts/build.ps1` (`dist/NexusRGB-Setup-1.0.2.exe`, SHA-256 `9b1a098998650c06ec002ba0ef5df366d22fa7427613f8bac6b5ca52cedbe9bc`, `npm audit --omit=dev` com 0 vulnerabilidades) e instalado com `/SILENT /NORESTART /TASKS="!pawnio"` (`INSTALL_EXIT=0`, sem reinício do Windows).
+  - Pós-instalação: serviços `NexusRGB` e `NexusRGBHardware` `Running`, `/api/health` `ready: true` (6 dispositivos conectados), regra de firewall da porta `443` ativa com escopo `LocalSubnet`, `node.exe` ouvindo nas portas `80` e `443`, sonda TCP loopback em `443` respondeu `ECONNRESET` em **2,42 ms**. Dados preservados: 88/89 arquivos byte a byte idênticos (apenas `service.log` atualizado pelo novo serviço e novo backup automático pré-atualização).
+- **Git, release e instalação:** release pública no GitHub continua sendo **`v1.0.2`** (`8c8b303f0624464ffdedeb0cdfd9989cdb10cb15`); fechamento documental anterior em `47adbcb`. O código deste lote está **não commitado** localmente e o PC instalado roda este **build de teste local `1.0.2`** (diferente do binário oficial publicado da `v1.0.2`).
+- **Pendência / próximo passo concreto:** aguardar o usuário testar comandos de voz reais no Echo físico e conferir **Conexões → Últimas consultas do Echo** (deve aparecer `TLS · Recusa rápida HTTPS (443) · RST` seguido imediatamente de `PUT` e `GET` no mesmo segundo, sem erro de voz nem desligamento automático). Somente após confirmação física, decidir sobre commit, bump de versão e publicação da `v1.0.3`. Testes simulados e sonda loopback não comprovam sozinhos o comportamento do firmware do Echo.
 
 ## Entrega encerrada: versão oficial v1.0.2 (30/12/2026)
 
