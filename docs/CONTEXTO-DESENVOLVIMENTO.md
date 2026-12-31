@@ -8,6 +8,7 @@ Leia este resumo, o [plano](PLANO-MELHORIAS.md) e o [índice do código](ARCHITE
   - Marca simplificada para **`NEXUS`** (sem o visual genérico gamer/neon de IA).
   - Sistema visual híbrido com alternância de tema **Escuro** (grafite fosco tátil + acento Laranja Internacional `#FF4F00`, estilo Braun/Teenage Engineering) e **Claro** (alabastro/grafite com janela óptica escura para prévia RGB), mantendo o **Mapa** ultra-limpo e monocromático (estilo Linear) para que a luz seja a única cor vibrante.
   - Nova navegação enxuta (**5 abas principais**): `Iluminação`, `Mapa`, `Dispositivos`, `Perfis`, `Ventilação` + **`Configurações`** fixo no rodapé com 3 sub-abas (`Geral · Rede & Alexa · Sistema`). Sem slogans na lateral (`MAKE LIGHT YOURS.`) nem títulos poéticos nos cards.
+  - **Telefone e tablet (PWA na LAN):** mesma identidade híbrida (Claro/Escuro salvos por dispositivo), controles grandes para toque, barra inferior limpa de **4 itens** no modo convidado (`Luz`, `Mapa`, `Peças`, `Perfis`, sem abas administrativas) e layout responsivo com barra lateral recolhível no tablet.
   - Desmembrar `Experiências` (Áudio em `Iluminação`, WLED em `Dispositivos`, regras por app em `Perfis`; decidir destino de Live/Cenas ao iniciar o lote) e absorver `Conexões` em `Configurações → Rede & Alexa`.
   - **Próximo passo:** amadurecer o escopo detalhado e executar em lotes isolados na próxima sessão (preservando os contratos de backend, `data-i18n` PT/EN e testes Playwright).
 
