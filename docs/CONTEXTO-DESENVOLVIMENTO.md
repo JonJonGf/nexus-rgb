@@ -2,7 +2,7 @@
 
 Leia este resumo, o [plano](PLANO-MELHORIAS.md) e o [índice do código](ARCHITECTURE.md). [AGENTS.md](../AGENTS.md) continua obrigatório. Históricos preservam as evidências anteriores.
 
-## Lote atual: preparação da versão oficial v1.0.3 (31/12/2026)
+## Entrega encerrada: versão oficial v1.0.3 (31/12/2026)
 
 - **Validação física confirmada pelo usuário (31/12/2026):** após instalar o build local de teste com recusa rápida na porta `443`, o usuário confirmou resposta imediata no Echo real sem erro de voz e sem desligamento automático. As métricas reais em **Últimas consultas do Echo** caíram de **`20.035 ms`** para **`47 ms`** no ciclo completo (`2× 443 RST` + `PUT` + `2× 443 RST` + `GET`, ~425× mais rápido).
 - **Decisões do usuário (31/12/2026):**
@@ -13,7 +13,26 @@ Leia este resumo, o [plano](PLANO-MELHORIAS.md) e o [índice do código](ARCHITE
   - `public/index.html`, `public/cooling.js`, `public/app.js`, `public/en.js`: `DESENVOLVIMENTO / RESFRIAMENTO` → `NEXUS / VENTILAÇÃO`, parágrafos redundantes removidos/encurtados em todas as abas e diálogos (mantendo controles, acessibilidade e avisos de segurança como estrobo), e `100%` das chaves `data-i18n` cobertas em `public/en.js` (326/326, incluindo `Modo` e `Perfil`).
   - Versão atualizada de `1.0.2` para `1.0.3` em `package.json`, `package-lock.json`, `native/AppInfo.cs`, `native/NexusDiagnostic.cs`, `installer/NexusRGB.iss`, `installer/backup-before-upgrade.ps1`, `README.md`, `README-en.md`, `README-pt.md`, `docs/en/README.md`, `docs/ASSINATURA.md`, `docs/COMERCIAL.md`, `docs/DESENVOLVIMENTO.md`, `docs/VENTILACAO.md`, `docs/en/COOLING.md`, `docs/PLANO-MELHORIAS.md`, `docs/ALEXA.md`, `docs/en/ALEXA.md` e novas notas em `docs/releases/v1.0.3.md`.
   - Testes atualizados: `tests/alexa.test.js`, `tests/alexa-http.test.js`, `tests/port-settings.test.js` e `tests/ui/alexa-diagnostics.spec.js`.
-- **Estado do Git:** preparação na branch `main` (release pública atual ainda `v1.0.2`, `8c8b303`; PC instalado roda o build local de teste da correção `443`). Suítes completas, push, tag `v1.0.3` e publicação em seguida.
+- **Testes locais aprovados (antes da tag):**
+  - `node scripts/check-release.cjs v1.0.3`: `{"tag":"v1.0.3","version":"1.0.3","prerelease":false}`.
+  - Cobertura `data-i18n` em `public/en.js`: **326/326** chaves (`MISSING=0`).
+  - `npm.cmd audit --audit-level=moderate`: 0 vulnerabilidades.
+  - `npm.cmd test`: **337/337** aprovados (0 falhas, 0 pulados, 89,9 s).
+  - `npm.cmd run test:ui`: **80/80** aprovados (Edge Playwright, 2,0 min).
+  - `npm.cmd run test:supervisor`: aprovado (28 s).
+- **Publicação e workflows verificados (commit/tag `34435b92adac752e25ccbed6a2c072b8fdf8ca07`):**
+  - [Release oficial v1.0.3](https://github.com/JonJonGf/nexus-rgb/releases/tag/v1.0.3) (`latest`, `draft: false`, `prerelease: false`), com 5 assets oficiais.
+  - [CI main `52959553245`](https://github.com/JonJonGf/nexus-rgb/actions/runs/52959553245): `success`.
+  - [CodeQL main `52959553265`](https://github.com/JonJonGf/nexus-rgb/actions/runs/52959553265): `success` (`actions`, `csharp`, `javascript-typescript`).
+  - [CI da tag `v1.0.3` `52960466847`](https://github.com/JonJonGf/nexus-rgb/actions/runs/52960466847): `success`.
+  - [Publicar versão Windows `52960465694`](https://github.com/JonJonGf/nexus-rgb/actions/runs/52960465694): `success` (duas VMs Windows Server 2025 padrão e personalizada, 3 análises CodeQL da tag, gate de segurança e `publish`).
+- **Assets oficiais baixados e verificados (sem executar o instalador):**
+  - Todos os 5 assets foram baixados em `dist/releases/v1.0.3/` e conferidos byte a byte contra os digests da API do GitHub, `SHA256SUMS.txt` e `BUILD-INFO.json` (`tag: v1.0.3`, `commit: 34435b92adac752e25ccbed6a2c072b8fdf8ca07`, `runId: 52960465694`, `signed: false`).
+  - `NexusRGB-Setup-1.0.3.exe` (87.481.178 bytes): `a89e6cb6b050732f20e857edd0de59c5bd1cfe40cf5e31f3bdd273394d581122`.
+  - `NexusRGB-Uninstall-1.0.3.exe` (242.176 bytes): `56877a9b639e2b172f68c51b45614744a5643b4bc3befbae52029b66ff9e695d`.
+  - `NexusRGB-GPU-Diagnostic-dev.zip` (240.318 bytes): `c2bf3d430ef6f5365067c50c41f5021b4160740a92411b65570d4e6f192d2b97`.
+  - `NexusRGB-Setup-1.0.3.exe` copiado para a pasta `Downloads` do usuário com SHA-256 revalidado, sem executar e sem disparar UAC.
+- **Estado do Git e diferença código/binário/instalação:** commit do código/tag publicado é `34435b92adac752e25ccbed6a2c072b8fdf8ca07`; este registro documental posterior à tag não altera o binário publicado. O PC instalado ainda roda o **build local de teste da correção `443`** (`1.0.2` dev) até o usuário executar `NexusRGB-Setup-1.0.3.exe` da pasta `Downloads` para aplicar também a limpeza de textos e o binário oficial da `v1.0.3`.
 
 ## Diagnóstico anterior (30–31/12/2026): recusa rápida HTTPS (443) para Alexa
 
