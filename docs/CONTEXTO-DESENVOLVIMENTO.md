@@ -2,7 +2,7 @@
 
 Leia este resumo, o [plano](PLANO-MELHORIAS.md) e o [índice do código](ARCHITECTURE.md). [AGENTS.md](../AGENTS.md) continua obrigatório. Históricos preservam as evidências anteriores.
 
-## Lote atual: preparação da versão oficial v1.0.2
+## Entrega encerrada: versão oficial v1.0.2 (30/12/2026)
 
 - **Decisões do usuário (30/12/2026):**
   - Experimento de leitura de bateria de periféricos **descontinuado definitivamente**: arquivado localmente apenas na branch `codex/peripheral-battery` (commit local `4707069`, não enviado ao remoto e não mesclado), fora da `main` e da `v1.0.2`.
@@ -22,8 +22,20 @@ Leia este resumo, o [plano](PLANO-MELHORIAS.md) e o [índice do código](ARCHITE
   - `npm.cmd test`: **336/336** testes aprovados (0 falhas, 0 pulados, 84,6 s).
   - `npm.cmd run test:ui`: **80/80** testes Playwright Edge aprovados (2,2 min), incluindo `tests/ui/alexa-diagnostics.spec.js`.
   - `npm.cmd run test:supervisor`: aprovado em fixture isolada.
-- **Estado do Git:** preparação na branch `main` (incluindo `dc3ad9a` de rotas HTTP); tag `v1.0.2` e publicação remota aguardando CI/CodeQL verdes na `main`.
-- **Limites:** testes simulados não comprovam que um Echo físico deixará de anunciar falha; o teste físico no Echo real continua sendo etapa posterior após o usuário instalar a `v1.0.2` baixada neste PC.
+- **Publicação e workflows verificados (commit/tag `8c8b303f0624464ffdedeb0cdfd9989cdb10cb15`):**
+  - [Release oficial v1.0.2](https://github.com/JonJonGf/nexus-rgb/releases/tag/v1.0.2) (`latest`, `draft: false`, `prerelease: false`), com 5 assets oficiais.
+  - [CI main `52869231235`](https://github.com/JonJonGf/nexus-rgb/actions/runs/52869231235): `success`.
+  - [CodeQL main `52869231248`](https://github.com/JonJonGf/nexus-rgb/actions/runs/52869231248): `success` (`actions`, `javascript-typescript`, `csharp`).
+  - [CI da tag `v1.0.2` `52870493903`](https://github.com/JonJonGf/nexus-rgb/actions/runs/52870493903): `success`.
+  - [Publicar versão Windows `52870494012`](https://github.com/JonJonGf/nexus-rgb/actions/runs/52870494012): `success` (duas VMs Windows Server 2025 padrão e personalizada, 3 análises CodeQL da tag, gate de segurança e publicação `publish`).
+- **Assets oficiais baixados e verificados (sem instalar):**
+  - Os 5 assets foram baixados em `dist/releases/v1.0.2/` e conferidos byte a byte contra os digests da API do GitHub, `SHA256SUMS.txt` e `BUILD-INFO.json` (`tag: v1.0.2`, `commit: 8c8b303f0624464ffdedeb0cdfd9989cdb10cb15`, `runId: 52870494012`, `runAttempt: 1`, `signed: false`).
+  - `NexusRGB-Setup-1.0.2.exe` (87.474.784 bytes): `bf2e2ffeae9a91adf5f06e9543b10fa0baef408c40a29db3ad43b4b05a23dba5`.
+  - `NexusRGB-Uninstall-1.0.2.exe` (242.176 bytes): `ad7f88f456705f1531402316e913d80920743cc6454bf4e7303f4be903c162fd`.
+  - `NexusRGB-GPU-Diagnostic-dev.zip` (240.318 bytes): `3eeae8f0fe88dd00b65c8b2a9b5f6298cbae2a6a37c069732cedc8cede52b398`.
+  - `NexusRGB-Setup-1.0.2.exe` copiado para a pasta `Downloads` do usuário com SHA-256 revalidado, sem executar o instalador, sem UAC e sem reiniciar serviços.
+- **Estado do Git e diferença código/binário/instalação:** commit do código/tag publicado é `8c8b303f0624464ffdedeb0cdfd9989cdb10cb15`; o registro documental posterior à tag na `main` não altera o binário publicado. A instalação real neste PC **não** foi atualizada automaticamente — o instalador oficial está pronto em `Downloads` para o usuário executar e testar.
+- **Limites e próximo passo:** testes simulados não comprovam que um Echo físico deixará de anunciar falha; após o usuário instalar a `v1.0.2`, validar no Echo real usando **Conexões → Últimas consultas do Echo** (e conferir se há cadastros duplicados/skill Philips Hue na nuvem na Alexa). `scripts/update-code-map.ps1` não foi executado por ausência de `graphifyy` neste ambiente.
 
 ## Lote anterior: extração de rotas HTTP e correção do cancelamento de experiências (`dc3ad9a`)
 
@@ -40,9 +52,7 @@ Leia este resumo, o [plano](PLANO-MELHORIAS.md) e o [índice do código](ARCHITE
   - `npx.cmd playwright test tests/ui/app.spec.js tests/ui/access.spec.js tests/ui/device-reconnect.spec.js tests/ui/experiences.spec.js tests/ui/studio.spec.js tests/ui/cooling.spec.js tests/ui/backups.spec.js`: **34/34** testes Edge aprovados (1,1 min).
   - `scripts/update-code-map.ps1` não foi executado porque `graphifyy` não está instalado em `uv tool dir` neste ambiente.
   - Não foram executados: suíte completa de 79 testes Edge, teste de supervisor/estabilidade, build de instalador/VM, instalação no PC, UAC, reinício de serviços ou testes físicos de RGB/ventoinhas/Echo. Resultados simulados não comprovam compatibilidade física.
-- **Estado do Git e diferença entre código/publicação/instalação:**
-  - Código desta etapa está somente na branch `work/http-routes-and-experience-cancel`, baseada em `origin/main` (`9179e68`), sem tag ou nova release.
-  - O instalador publicado continua sendo **v1.0.1** (`294b2e3`). Nenhuma mudança desta branch altera o binário publicado ou a instalação no PC.
+- **Estado do Git e diferença entre código/publicação/instalação (nota histórica):** na ocasião daquela branch, o trabalho estava em `work/http-routes-and-experience-cancel` (base `9179e68`), enquanto o instalador publicado era a **v1.0.1** (`294b2e3`). Posteriormente integrado à `main` e incluído na release oficial **v1.0.2** (`8c8b303`).
 - **Próximo passo concreto:** revisar e integrar `work/http-routes-and-experience-cancel` na `main` (quando o usuário autorizar), rodar CI/CodeQL e seguir para o próximo lote incremental do plano (ex.: consolidação de tokens CSS ou novos testes/adaptadores sob demanda). Eventual nova release e atualização do PC permanecem etapas separadas.
 
 ## Entrega encerrada: primeira versão oficial 1.0.1 (07/11/2026)
