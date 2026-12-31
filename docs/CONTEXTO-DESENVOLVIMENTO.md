@@ -2,6 +2,15 @@
 
 Leia este resumo, o [plano](PLANO-MELHORIAS.md) e o [índice do código](ARCHITECTURE.md). [AGENTS.md](../AGENTS.md) continua obrigatório. Históricos preservam as evidências anteriores.
 
+## Próxima fase aprovada (ainda não iniciada): rebranding `NEXUS` v2.0
+
+- **Direção aprovada pelo usuário (31/12/2026, somente estudo — nenhum código alterado):**
+  - Marca simplificada para **`NEXUS`** (sem o visual genérico gamer/neon de IA).
+  - Sistema visual híbrido com alternância de tema **Escuro** (grafite fosco tátil + acento Laranja Internacional `#FF4F00`, estilo Braun/Teenage Engineering) e **Claro** (alabastro/grafite com janela óptica escura para prévia RGB), mantendo o **Mapa** ultra-limpo e monocromático (estilo Linear) para que a luz seja a única cor vibrante.
+  - Nova navegação enxuta (**5 abas principais**): `Iluminação`, `Mapa`, `Dispositivos`, `Perfis`, `Ventilação` + **`Configurações`** fixo no rodapé com 3 sub-abas (`Geral · Rede & Alexa · Sistema`). Sem slogans na lateral (`MAKE LIGHT YOURS.`) nem títulos poéticos nos cards.
+  - Desmembrar `Experiências` (Áudio em `Iluminação`, WLED em `Dispositivos`, regras por app em `Perfis`; decidir destino de Live/Cenas ao iniciar o lote) e absorver `Conexões` em `Configurações → Rede & Alexa`.
+  - **Próximo passo:** amadurecer o escopo detalhado e executar em lotes isolados na próxima sessão (preservando os contratos de backend, `data-i18n` PT/EN e testes Playwright).
+
 ## Entrega encerrada: versão oficial v1.0.3 (31/12/2026)
 
 - **Validação física confirmada pelo usuário (31/12/2026):** após instalar o build local de teste com recusa rápida na porta `443`, o usuário confirmou resposta imediata no Echo real sem erro de voz e sem desligamento automático. As métricas reais em **Últimas consultas do Echo** caíram de **`20.035 ms`** para **`47 ms`** no ciclo completo (`2× 443 RST` + `PUT` + `2× 443 RST` + `GET`, ~425× mais rápido).
